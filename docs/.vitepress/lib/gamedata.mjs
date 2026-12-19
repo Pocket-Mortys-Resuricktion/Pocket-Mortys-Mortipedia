@@ -131,6 +131,19 @@ export function loadMortys() {
     m.evolvesInto = m.evolvesIntoId && byId[m.evolvesIntoId] ? ref(byId[m.evolvesIntoId]) : null
     m.evolvesFrom = list.filter((o) => o.evolvesIntoId === m.id).map(ref)
   }
+
+  // Full evolution line for every Morty: first form to last, with how many are needed at each step
+  const parentOf = Object.fromEntries(list.filter((o) => o.evolvesIntoId).map((o) => [o.evolvesIntoId, o]))
+  for (const m of list) {
+    let first = m
+    const seen = new Set([m.id])
+    while (parentOf[first.id] && !seen.has(parentOf[first.id].id)) { first = parentOf[first.id]; seen.add(first.id) }
+    const chain = []
+    for (let cur = first, guard = 0; cur && guard < 20; cur = byId[cur.evolvesIntoId], guard++) {
+      chain.push({ ...ref(cur), needed: cur.evolveCount })
+    }
+    m.chain = chain
+  }
   return list
 }
 

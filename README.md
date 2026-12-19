@@ -30,6 +30,10 @@ Run `npm run check-images`. It lists every Morty that has no image, every image 
 
 Create `notes/mortys/<page-name>.md`. The page name is the end of the Morty's address, for example `https://yoursite/mortys/051-stray-cat-morty` uses `051-stray-cat-morty.md`. Everything in the file appears under "Notes and tips". Every Morty page also has an "Add notes" link that opens GitHub's editor for exactly this file.
 
+## Emotes
+
+Put an image in `docs/public/assets/emotes/` and use its file name between colons in any markdown page or notes file. For example `male.png` is written `:male:`. Capitals do not matter, and `.png`, `.gif`, `.webp`, `.jpg` and `.svg` all work. If no image has that name, the text stays as typed. Emotes are not applied inside code (between backticks). After adding a new emote while `npm run dev` is running, save the markdown file again to see it.
+
 ## Update after a game update
 
 Replace the four JSON files in `game-data/` and save. New Mortys get pages automatically and existing notes are untouched.

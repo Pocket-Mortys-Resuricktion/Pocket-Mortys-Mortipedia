@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import emotes from './lib/emotes.mjs'
 
 // On GitHub the Action fills this in automatically. Locally it uses the placeholder.
 const repo = process.env.GITHUB_REPOSITORY || 'YOUR-NAME/pm-wiki'
@@ -11,6 +12,12 @@ export default defineConfig({
   // A project site lives at /repo-name/, so the deploy Action sets BASE. Locally it is just "/".
   base: process.env.BASE || '/',
   cleanUrls: true,
+
+  markdown: {
+    // :name: becomes an emote image from docs/public/assets/emotes/
+    config(md) { md.use(emotes, { base: process.env.BASE || '/' }) },
+  },
+
   appearance: true,
 
   themeConfig: {

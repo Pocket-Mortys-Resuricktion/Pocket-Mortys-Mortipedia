@@ -37,9 +37,11 @@ const notesLink = computed(() => {
       <MortySearch placeholder="Jump to another Morty" />
     </div>
 
-    <header class="pm-detail-head">
-      <MortySprite :image="p.image" :number="p.number" :name="p.name" :size="220" />
-      <div>
+    <section class="pm-card pm-hero">
+      <div class="pm-sprite-panel" :class="`panel-${p.type}`">
+        <MortySprite :image="p.image" :number="p.number" :name="p.name" :size="220" />
+      </div>
+      <div class="pm-hero-text">
         <p class="pm-muted pm-detail-num">#{{ pad(p.number) }}</p>
         <h1>{{ p.name }}</h1>
         <p class="pm-badges">
@@ -49,10 +51,10 @@ const notesLink = computed(() => {
         <p v-if="p.description" class="pm-desc">{{ p.description }}</p>
         <p v-if="p.characteristic" class="pm-muted">Characteristics: {{ p.characteristic }}</p>
       </div>
-    </header>
+    </section>
 
-    <div class="pm-grid">
-      <section>
+    <div class="pm-cards-2">
+      <section class="pm-card">
         <h2>Information</h2>
         <dl class="pm-dl">
           <dt>Number</dt><dd>{{ p.number }}</dd>
@@ -67,7 +69,7 @@ const notesLink = computed(() => {
         </dl>
       </section>
 
-      <section>
+      <section class="pm-card">
         <h2>Base stats</h2>
         <ul class="pm-stats">
           <li v-for="s in stats" :key="s.label">
@@ -80,22 +82,28 @@ const notesLink = computed(() => {
       </section>
     </div>
 
-    <section v-if="p.evolvesFrom.length || p.evolvesInto">
+    <section class="pm-card">
       <h2>Evolution</h2>
-      <ul class="pm-evo">
-        <li v-for="e in p.evolvesFrom" :key="e.slug">
-          <span class="pm-muted">Evolves from</span>
-          <a :href="withBase(`/mortys/${e.slug}`)"><MortyImg :image="e.image" :number="e.number" :name="e.name" :size="40" />{{ e.name }}</a>
-        </li>
-        <li v-if="p.evolvesInto">
-          <span class="pm-muted">Evolves into</span>
-          <a :href="withBase(`/mortys/${p.evolvesInto.slug}`)"><MortyImg :image="p.evolvesInto.image" :number="p.evolvesInto.number" :name="p.evolvesInto.name" :size="40" />{{ p.evolvesInto.name }}</a>
-          <span v-if="p.evolveCount" class="pm-muted">Needs {{ p.evolveCount }} to evolve, including this one (multiplayer)</span>
-        </li>
-      </ul>
+      <ol v-if="p.chain.length > 1" class="pm-chain">
+        <template v-for="(s, i) in p.chain" :key="s.slug">
+          <li class="pm-chain-step" :class="{ current: s.slug === p.slug }">
+            <a :href="withBase(`/mortys/${s.slug}`)" :aria-current="s.slug === p.slug ? 'page' : undefined">
+              <MortyImg :image="s.image" :number="s.number" :name="s.name" :size="72" />
+              <strong>{{ s.name }}</strong>
+              <span class="pm-muted">#{{ pad(s.number) }}</span>
+            </a>
+          </li>
+          <li v-if="i < p.chain.length - 1" class="pm-chain-link">
+            <span class="pm-chain-need">Needs {{ s.needed ?? '?' }}</span>
+            <span class="pm-chain-arrow" aria-hidden="true"></span>
+          </li>
+        </template>
+      </ol>
+      <p v-else class="pm-muted">{{ p.name }} does not evolve.</p>
+      <p v-if="p.chain.length > 1" class="pm-muted pm-chain-note">Each number is how many of that Morty are needed to evolve it in multiplayer, including the one being evolved.</p>
     </section>
 
-    <section>
+    <section class="pm-card">
       <h2>Attacks</h2>
       <div class="pm-table-wrap">
         <table class="pm-table pm-attacks">
@@ -120,6 +128,9 @@ const notesLink = computed(() => {
         </table>
       </div>
     </section>
+
+    <!-- Notes written in notes/mortys/<page>.md appear here; the card hides itself when there are none -->
+    <section class="pm-card pm-notes"><slot /></section>
 
     <nav class="pm-prevnext" aria-label="Neighbouring Mortys">
       <a v-if="p.prev" :href="withBase(`/mortys/${p.prev.slug}`)">Previous: #{{ pad(p.prev.number) }} {{ p.prev.name }}</a>
