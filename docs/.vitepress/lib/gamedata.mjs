@@ -14,6 +14,21 @@ const STAT_NAMES = {
   Crit: 'Crit chance', Current_move_crit: "this move's crit chance", Next_attack: 'next attack',
 }
 
+// ---- Morty images -------------------------------------------------------
+// A Morty's image is expected at docs/public/assets/MortyFront/<assetid>Front.png.
+// Matching ignores capital letters and the file type (.png/.webp), because GitHub's servers care about
+// capitals but Windows does not. game-data/image-overrides.json can map an asset ID to any file name.
+export const imageDir = path.join(root, 'docs/public/assets/MortyFront')
+export const normalizeName = (s) => s.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]/g, '')
+export const listImageFiles = () => (fs.existsSync(imageDir) ? fs.readdirSync(imageDir).filter((f) => /\.(png|webp|gif)$/i.test(f)) : [])
+const overridesFile = path.join(root, 'game-data/image-overrides.json')
+const loadOverrides = () => (fs.existsSync(overridesFile) ? JSON.parse(fs.readFileSync(overridesFile, 'utf8')) : {})
+
+export function findImageFile(assetId, files, overrides = {}) {
+  const wanted = overrides[assetId] ? normalizeName(overrides[assetId]) : normalizeName(`${assetId}Front`)
+  return files.find((f) => normalizeName(f) === wanted) || null
+}
+
 const toInt = (v) => (v === '' || v == null || Number.isNaN(parseInt(v, 10)) ? null : parseInt(v, 10))
 const slugify = (s) => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const pct = (n) => `${Math.round((n > 1 ? n / 100 : n) * 100)}%`
@@ -55,7 +70,8 @@ export function loadMortys() {
   const mp = Object.fromEntries(readJson('mpMortyInfo.json').map((m) => [m.morty_id, m]))
   const names = readJson('EN.json')
   const attackDefs = readJson('AttackInfo.json')
-  const imageDir = path.join(root, 'docs/public/assets/MortyFront')
+  const imageFiles = listImageFiles()
+  const overrides = loadOverrides()
 
   const attackCache = {}
   const attack = (id) => (attackCache[id] ??= (() => {
@@ -75,7 +91,7 @@ export function loadMortys() {
     const text = names.Morty[m.id] || {}
     const number = toInt(m.number)
     const name = text.name || m.id
-    const imageFile = `${m.assetid}Front.png`
+    const imageFile = findImageFile(m.assetid, imageFiles, overrides)
     return {
       id: m.id,
       assetId: m.assetid,
@@ -100,7 +116,7 @@ export function loadMortys() {
       evolvesIntoId: m.evolution || null,
       // The game file counts the extra Mortys needed; the wiki shows the total including the original.
       evolveCount: mp[m.id]?.evolution_req != null ? mp[m.id].evolution_req + 1 : null,
-      image: fs.existsSync(path.join(imageDir, imageFile)) ? `/assets/MortyFront/${imageFile}` : null,
+      image: imageFile ? `/assets/MortyFront/${encodeURIComponent(imageFile)}` : null,
       attacks: m.attacks.split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
         const [id, level] = s.split(':')
         return { level: toInt(level), ...attack(id) }

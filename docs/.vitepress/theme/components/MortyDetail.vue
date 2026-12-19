@@ -4,6 +4,7 @@ import { useData, withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortyImg from './MortyImg.vue'
 import MortySearch from './MortySearch.vue'
+import MortySprite from './MortySprite.vue'
 
 // "params" holds everything about this one Morty (see docs/mortys/[id].paths.js)
 const { params: p, theme } = useData()
@@ -37,7 +38,7 @@ const notesLink = computed(() => {
     </div>
 
     <header class="pm-detail-head">
-      <MortyImg :image="p.image" :number="p.number" :name="p.name" :size="200" />
+      <MortySprite :image="p.image" :number="p.number" :name="p.name" :size="220" />
       <div>
         <p class="pm-muted pm-detail-num">#{{ pad(p.number) }}</p>
         <h1>{{ p.name }}</h1>

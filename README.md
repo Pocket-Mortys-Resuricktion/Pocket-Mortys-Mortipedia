@@ -22,6 +22,10 @@ Why it works this way: the site never stores a copy of the game data in the page
 3. Run `npm run dev`. It prints an address like `http://localhost:5173`; open it. Edits show up as you save.
 4. After adding or removing images in `MortyFront/`, stop (`Ctrl+C`) and run `npm run dev` again so the site notices.
 
+## Morty images that do not show
+
+Run `npm run check-images`. It lists every Morty that has no image, every image file that matches no Morty, and its best guess for which file belongs to which Morty. Capital letters and `.png`/`.webp` do not matter. If a file simply has a different name, add a line to `game-data/image-overrides.json`, for example `{ "MortyBirdperson": "SomeOtherName.png" }`, then restart `npm run dev`.
+
 ## Add notes to a Morty
 
 Create `notes/mortys/<page-name>.md`. The page name is the end of the Morty's address, for example `https://yoursite/mortys/051-stray-cat-morty` uses `051-stray-cat-morty.md`. Everything in the file appears under "Notes and tips". Every Morty page also has an "Add notes" link that opens GitHub's editor for exactly this file.
