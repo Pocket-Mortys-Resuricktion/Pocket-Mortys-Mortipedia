@@ -18,8 +18,10 @@ export function readEmotes() {
   return map
 }
 
-export default function emotes(md, { base = '/' } = {}) {
-  const prefix = base.endsWith('/') ? base : `${base}/`
+// The image path is written WITHOUT the site's base (for example /Pocket-Mortys-Mortipedia/).
+// VitePress treats an <img> in a markdown page as a file to look up in docs/public/ and adds the
+// base itself; writing the base here made it look for a file that doesn't exist, and the build failed.
+export default function emotes(md) {
   md.core.ruler.push('pm_emotes', (state) => {
     let files = null
     for (const block of state.tokens) {
@@ -36,7 +38,7 @@ export default function emotes(md, { base = '/' } = {}) {
           if (!file) { re.lastIndex = match.index + 1; continue }   // not an emote: let the next colon start a new try
           if (match.index > last) { const t = new state.Token('text', '', 0); t.content = text.slice(last, match.index); out.push(t) }
           const img = new state.Token('html_inline', '', 0)
-          img.content = `<img class="pm-emote" src="${prefix}assets/emotes/${encodeURIComponent(file)}" alt=":${match[1]}:" title=":${match[1]}:" loading="lazy">`
+          img.content = `<img class="pm-emote" src="/assets/emotes/${encodeURIComponent(file)}" alt=":${match[1]}:" title=":${match[1]}:" loading="lazy">`
           out.push(img)
           last = match.index + match[0].length
         }

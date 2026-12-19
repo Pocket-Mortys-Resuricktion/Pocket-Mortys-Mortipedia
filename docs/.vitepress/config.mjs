@@ -15,7 +15,7 @@ export default defineConfig({
 
   markdown: {
     // :name: becomes an emote image from docs/public/assets/emotes/
-    config(md) { md.use(emotes, { base: process.env.BASE || '/' }) },
+    config(md) { md.use(emotes) },
   },
 
   appearance: true,
