@@ -1,19 +1,32 @@
 # Pocket Mortys Wiki
 
-A wiki made of plain files. Every Morty page is built automatically from the game's own JSON files, and you can add notes to any Morty by writing a small text file. This README explains what each part is for and why.
+An archive of Pocket Mortys game data. Multiplayer shut down in April 2026, so the game will not change again and this wiki does not need to follow game updates. It records the data as it was.
+
+The wiki is made of plain files. Every Morty page is built automatically from the game's own JSON files plus the multiplayer numbers measured for this wiki, and you can add notes to any Morty by writing a small text file. This README explains what each part is for and why.
 
 ## Where things live
 
 | Folder | What it is | Do you edit it? |
 |---|---|---|
-| `game-data/` | The raw game JSON files (`MortyInfo.json`, `mpMortyInfo.json`, `AttackInfo.json`, `EN.json`). | Replace them after a game update. |
-| `docs/public/assets/MortyFront/` | Morty images, named like `MortyStrayCatFront.png` (the game's asset name plus `Front.png`). | Add images here. |
+| `game-data/` | The raw game JSON files (`MortyInfo.json` is campaign data, `mpMortyInfo.json` multiplayer, plus `AttackInfo.json` and `EN.json`). | Only to fix a wrong value. |
+| `game-data/multiplayer/` | Multiplayer numbers the game files do not have: `AllSpawnsMP.txt` (where each Morty spawned and how often), `MortyXPsMP.txt` (multiplayer Base XP) and `spawn-overrides.json` (hand-written entries, such as Pocket Sized Morty's unknown spawn rate). | Only to fix a wrong value. |
+| `docs/public/assets/MortyFront/` | Original Morty images, named like `MortyStrayCatFront.png` (the game's asset name plus `Front.png`). | Add images here. |
+| `docs/public/assets/emotes/` | Small images used as emotes, including `male.png`, `female.png` and every Morty icon. | Add images here. |
 | `notes/mortys/` | Optional extra notes for a Morty, one file per Morty, e.g. `051-stray-cat-morty.md`. | Yes, write whatever you like in Markdown. |
 | `docs/.vitepress/config.mjs` | Site name and the top-bar dropdown menus. | Rarely. |
 | `docs/.vitepress/lib/gamedata.mjs` | The code that turns the raw JSON into readable data. | Only when the game's data format changes. |
 | `docs/.vitepress/theme/` | The look of the site (`style.css`) and its page parts (`components/`). | When you restyle. |
 
-Why it works this way: the site never stores a copy of the game data in the pages. It reads `game-data/` every time it is built, so fixing or updating the data fixes every page at once.
+Why it works this way: the site never stores a copy of the game data in the pages. It reads `game-data/` every time it is built, so fixing a value fixes every page at once.
+
+## Campaign and Multiplayer on Morty pages
+
+Each Morty page has a Campaign / Multiplayer switch under the picture. It starts on Campaign, and the browser remembers the last choice for the next page. Nothing appears in both modes:
+
+- **Campaign:** whether the Morty spawns in the wild, how many badges it needs before it can spawn (a badge requirement of -1 or blank in `MortyInfo.json` means it never spawns), and the campaign Base XP from `MortyInfo.json`.
+- **Multiplayer:** the dimensions it spawned in with each spawn chance (from `AllSpawnsMP.txt`), how many are needed to evolve, and the multiplayer Base XP (the Base XP column of `MortyXPsMP.txt`). The "Needs" numbers in the evolution chain also only show in this mode.
+
+World numbers in `AllSpawnsMP.txt` map to dimension names in `docs/.vitepress/lib/gamedata.mjs` (`WORLDS`): 1 Mortyland, 2 Plumbubo Prime 51b, 3 Mortopia, 4 GF Mortanic, 5 Anime Dimension, 6 Anatomy Park, 7 Froopyland.
 
 ## Run it on your computer
 
@@ -21,6 +34,12 @@ Why it works this way: the site never stores a copy of the game data in the page
 2. Open a terminal in this folder and run `npm install`. This downloads the tools the site needs, once.
 3. Run `npm run dev`. It prints an address like `http://localhost:5173`; open it. Edits show up as you save.
 4. After adding or removing images in `MortyFront/`, stop (`Ctrl+C`) and run `npm run dev` again so the site notices.
+
+The `npm run dev` preview is only for your own computer. Don't start it with `--host` or open its port to the internet: the preview tool (Vite) has known security holes when other people can reach it. The finished site that GitHub Pages publishes is plain files and is not affected.
+
+## Why every Morty looks the same size
+
+The official pictures come in many sizes with different amounts of empty, see-through space around them. The files are never changed. Instead, when the site is built it measures where the Morty actually is inside each picture, and every page shows only that part, scaled to fit a square. So a tall Morty fills the square's height and a wide Morty fills its width, wherever it sits in its file. The measurements are saved in `docs/.vitepress/cache/image-bounds.json` so later builds are fast, and a picture is measured again whenever you replace it. The code is in `docs/.vitepress/lib/imagebounds.mjs` (measuring) and `docs/.vitepress/theme/lib/crop.js` (showing).
 
 ## Morty images that do not show
 
@@ -34,9 +53,10 @@ Create `notes/mortys/<page-name>.md`. The page name is the end of the Morty's ad
 
 Put an image in `docs/public/assets/emotes/` and use its file name between colons in any markdown page or notes file. For example `male.png` is written `:male:`. Capitals do not matter, and `.png`, `.gif`, `.webp`, `.jpg` and `.svg` all work. If no image has that name, the text stays as typed. Emotes are not applied inside code (between backticks). After adding a new emote while `npm run dev` is running, save the markdown file again to see it.
 
-## Update after a game update
+The site also uses some emotes by name:
 
-Replace the four JSON files in `game-data/` and save. New Mortys get pages automatically and existing notes are untouched.
+- **Gender:** `male` and `female` show next to the gender on every Morty page.
+- **Morty icons:** the Morty list shows each Morty's icon, named as the 3-digit number plus the English name with a final " Morty" dropped and spaces and punctuation removed. So `001Morty.png` is Default Morty, `564PocketSized.png` is Pocket Sized Morty and `475MrStabby.png` is Mr. Stabby Morty. A Morty with no icon file shows its front picture instead, or its number if it has no picture either.
 
 ## Put it on GitHub (private) and publish later
 
@@ -53,4 +73,4 @@ A free GitHub account only publishes Pages sites from public repositories, so wh
 
 ## Not built yet
 
-Attacks, items and other database pages, the calculators, custom emotes, "where found" information, and the guides. The top-bar menu in `config.mjs` is where new sections get added.
+Attacks, items and other database pages, the calculators, "where found" information for Mortys that do not spawn in the wild (capsules, raids and so on), and the guides. The top-bar menu in `config.mjs` is where new sections get added.

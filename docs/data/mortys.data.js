@@ -2,8 +2,8 @@
 import { loadMortys, toRow } from '../.vitepress/lib/gamedata.mjs'
 
 export default {
-  watch: ['../../game-data/*.json', '../public/assets/MortyFront/*'],
-  load() {
-    return loadMortys().map(toRow)
+  watch: ['../../game-data/**/*', '../public/assets/MortyFront/*', '../public/assets/emotes/*'],
+  async load() {
+    return (await loadMortys()).map(toRow)
   },
 }

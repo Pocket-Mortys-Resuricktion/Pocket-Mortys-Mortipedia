@@ -63,7 +63,7 @@ function onKey(e) {
         @mousedown.prevent="go(m)"
         @mousemove="active = i"
       >
-        <MortyImg :image="m.image" :number="m.number" :name="m.name" :size="32" />
+        <MortyImg :image="m.image" :image-box="m.imageBox" :number="m.number" :name="m.name" :size="32" />
         <span class="pm-search-name">{{ m.name }}</span>
         <span class="pm-muted">#{{ String(m.number).padStart(3, '0') }}</span>
       </li>

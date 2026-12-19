@@ -8,9 +8,9 @@ import { loadMortys } from '../.vitepress/lib/gamedata.mjs'
 const notesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../notes/mortys')
 
 export default {
-  watch: ['../../game-data/*.json', '../../notes/mortys/*.md', '../public/assets/MortyFront/*'],
-  paths() {
-    const all = loadMortys()
+  watch: ['../../game-data/**/*', '../../notes/mortys/*.md', '../public/assets/MortyFront/*', '../public/assets/emotes/*'],
+  async paths() {
+    const all = await loadMortys()
     return all.map((m, i) => {
       const file = path.join(notesDir, `${m.slug}.md`)
       const hasNotes = fs.existsSync(file)

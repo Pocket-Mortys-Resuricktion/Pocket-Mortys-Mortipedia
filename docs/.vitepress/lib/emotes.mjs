@@ -5,9 +5,10 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-const emoteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/assets/emotes')
+export const emoteDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../public/assets/emotes')
 
-function readEmotes() {
+// Map of lower-case emote name -> file name, e.g. "male" -> "male.png"
+export function readEmotes() {
   const map = new Map()
   if (!fs.existsSync(emoteDir)) return map
   for (const file of fs.readdirSync(emoteDir)) {
@@ -45,4 +46,11 @@ export default function emotes(md, { base = '/' } = {}) {
       block.children = out
     }
   })
+}
+
+// For Vue pages: the site path of an emote image, or null when no file has that name.
+// Used for gender (male / female) and the Morty icons on the Morty list.
+export function emotePath(name, files = readEmotes()) {
+  const file = files.get(String(name).toLowerCase())
+  return file ? `/assets/emotes/${encodeURIComponent(file)}` : null
 }

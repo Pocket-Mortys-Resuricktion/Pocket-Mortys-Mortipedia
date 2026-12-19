@@ -26,6 +26,7 @@ onMounted(shuffle)
     <section class="pm-hero">
       <h1>Pocket Mortys Wiki</h1>
       <p class="pm-lede">Stats, attacks and evolutions for all {{ mortys.length }} Mortys, read straight from the game files.</p>
+      <p class="pm-archive-note">Pocket Mortys multiplayer shut down in April 2026. The game will not change again, so this wiki is a finished archive of its data.</p>
       <MortySearch large />
       <div class="pm-hero-actions">
         <a class="pm-btn pm-btn-main" :href="withBase('/mortys/')">Browse all Mortys</a>
@@ -40,7 +41,7 @@ onMounted(shuffle)
       </div>
       <div class="pm-strip">
         <a v-for="m in picks" :key="m.number" class="pm-pick" :href="withBase(`/mortys/${m.slug}`)">
-          <MortyImg :image="m.image" :number="m.number" :name="m.name" :size="96" />
+          <MortyImg :image="m.image" :image-box="m.imageBox" :number="m.number" :name="m.name" :size="96" />
           <span class="pm-pick-name">{{ m.name }}</span>
           <span class="pm-muted">#{{ String(m.number).padStart(3, '0') }}</span>
         </a>

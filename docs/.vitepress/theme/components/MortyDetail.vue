@@ -1,13 +1,19 @@
 <script setup>
-import { computed } from 'vue'
+import { computed, onMounted } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortyImg from './MortyImg.vue'
 import MortySearch from './MortySearch.vue'
 import MortySprite from './MortySprite.vue'
+import { useGameMode, restoreGameMode } from '../lib/gameMode.js'
 
 // "params" holds everything about this one Morty (see docs/mortys/[id].paths.js)
 const { params: p, theme } = useData()
+
+// Campaign / Multiplayer switch. Campaign is the default; the choice is remembered between pages.
+const mode = useGameMode()
+onMounted(restoreGameMode)
+const isMp = computed(() => mode.value === 'multiplayer')
 
 const maxStat = Math.max(...mortys.flatMap((m) => [m.hp, m.atk, m.def, m.spd]))
 const stats = computed(() => [
@@ -17,6 +23,10 @@ const stats = computed(() => [
   { label: 'Speed', value: p.value.spd },
 ])
 const pad = (n) => String(n).padStart(3, '0')
+const evolveText = computed(() => {
+  if (!p.value.evolvesInto) return 'Does not evolve'
+  return p.value.multiplayer.evolveCount ?? 'Unknown'
+})
 const notesLink = computed(() => {
   const { repo, branch } = theme.value
   const base = `https://github.com/${repo}`
@@ -37,11 +47,10 @@ const notesLink = computed(() => {
       <MortySearch placeholder="Jump to another Morty" />
     </div>
 
-    <section class="pm-card pm-hero">
-      <div class="pm-sprite-panel" :class="`panel-${p.type}`">
-        <MortySprite :image="p.image" :number="p.number" :name="p.name" :size="220" />
-      </div>
-      <div class="pm-hero-text">
+    <!-- Wide screens: sidebar on the left, page on the right. Phones: one column, in the order
+         heading, sidebar, page (set with grid-template-areas in style.css). -->
+    <div class="pm-morty">
+      <header class="pm-morty-head">
         <p class="pm-muted pm-detail-num">#{{ pad(p.number) }}</p>
         <h1>{{ p.name }}</h1>
         <p class="pm-badges">
@@ -50,94 +59,137 @@ const notesLink = computed(() => {
         </p>
         <p v-if="p.description" class="pm-desc">{{ p.description }}</p>
         <p v-if="p.characteristic" class="pm-muted">Characteristics: {{ p.characteristic }}</p>
+      </header>
+
+      <aside class="pm-side" aria-label="Morty info and base stats">
+        <section class="pm-card pm-sprite-panel" :class="`panel-${p.type}`">
+          <MortySprite :image="p.image" :image-box="p.imageBox" :number="p.number" :name="p.name" :size="240" />
+        </section>
+
+        <section class="pm-card pm-mode-card">
+          <div class="pm-mode-switch" role="group" aria-label="Game mode">
+            <button type="button" :aria-pressed="!isMp" @click="mode = 'campaign'">Campaign</button>
+            <button type="button" :aria-pressed="isMp" @click="mode = 'multiplayer'">Multiplayer</button>
+          </div>
+
+          <dl v-if="!isMp" class="pm-dl">
+            <dt>Spawns in the wild</dt><dd>{{ p.campaign.spawns ? 'Yes' : 'No' }}</dd>
+            <template v-if="p.campaign.spawns">
+              <dt>Badges required</dt><dd>{{ p.campaign.badges }}</dd>
+            </template>
+            <dt>Base XP</dt><dd>{{ p.campaign.xp ?? 'Unknown' }}</dd>
+          </dl>
+
+          <template v-else>
+            <dl class="pm-dl">
+              <dt>Number to evolve</dt><dd>{{ evolveText }}</dd>
+              <dt>Base XP</dt><dd>{{ p.multiplayer.xp ?? 'Unknown' }}</dd>
+            </dl>
+            <h3 class="pm-side-h3">Where it spawns</h3>
+            <table v-if="p.multiplayer.spawns.length" class="pm-spawns">
+              <thead><tr><th>Dimension</th><th>Spawn chance</th></tr></thead>
+              <tbody>
+                <tr v-for="s in p.multiplayer.spawns" :key="s.world">
+                  <td>{{ s.dimension }}</td>
+                  <td class="pm-num">{{ s.chance ?? 'Unknown' }}</td>
+                </tr>
+              </tbody>
+            </table>
+            <p v-else class="pm-muted">Does not spawn in the wild.</p>
+            <p class="pm-muted pm-mode-note">Multiplayer shut down in April 2026. These numbers are kept as a record.</p>
+          </template>
+        </section>
+
+        <section class="pm-card">
+          <h2>Information</h2>
+          <dl class="pm-dl">
+            <dt>Number</dt><dd>{{ p.number }}</dd>
+            <dt>Rarity</dt><dd>{{ p.rarity }}</dd>
+            <dt>Type</dt><dd>{{ p.type }}</dd>
+            <dt>Gender</dt>
+            <dd class="pm-gender">
+              <img v-if="p.genderIcon" class="pm-emote" :src="withBase(p.genderIcon)" alt="" />
+              {{ p.gender }}
+            </dd>
+            <dt>Height</dt><dd>{{ p.height }}</dd>
+            <dt>Weight</dt><dd>{{ p.weight }}</dd>
+            <dt>Evolution tier</dt><dd>{{ p.tier }}</dd>
+          </dl>
+        </section>
+
+        <section class="pm-card">
+          <h2>Base stats</h2>
+          <ul class="pm-stats">
+            <li v-for="s in stats" :key="s.label">
+              <span>{{ s.label }}</span>
+              <strong>{{ s.value }}</strong>
+              <span class="pm-bar" aria-hidden="true"><span :style="{ width: (s.value / maxStat) * 100 + '%' }"></span></span>
+            </li>
+            <li class="pm-stats-total"><span>Total</span><strong>{{ p.total }}</strong></li>
+          </ul>
+        </section>
+      </aside>
+
+      <div class="pm-morty-main">
+        <section class="pm-card">
+          <h2>Evolution</h2>
+          <ol v-if="p.chain.length > 1" class="pm-chain">
+            <template v-for="(s, i) in p.chain" :key="s.slug">
+              <li class="pm-chain-step" :class="{ current: s.slug === p.slug }">
+                <a :href="withBase(`/mortys/${s.slug}`)" :aria-current="s.slug === p.slug ? 'page' : undefined">
+                  <MortyImg :image="s.image" :image-box="s.imageBox" :number="s.number" :name="s.name" :size="72" />
+                  <strong>{{ s.name }}</strong>
+                  <span class="pm-muted">#{{ pad(s.number) }}</span>
+                </a>
+              </li>
+              <li v-if="i < p.chain.length - 1" class="pm-chain-link">
+                <!-- The number needed is multiplayer data, so it only shows in Multiplayer mode -->
+                <span v-if="isMp" class="pm-chain-need">Needs {{ s.needed ?? '?' }}</span>
+                <span class="pm-chain-arrow" aria-hidden="true"></span>
+              </li>
+            </template>
+          </ol>
+          <p v-else class="pm-muted">{{ p.name }} does not evolve.</p>
+          <p v-if="p.chain.length > 1 && isMp" class="pm-muted pm-chain-note">Each number is how many of that Morty were needed to evolve it in multiplayer, including the one being evolved.</p>
+        </section>
+
+        <section class="pm-card">
+          <h2>Attacks</h2>
+          <div class="pm-table-wrap">
+            <table class="pm-table pm-attacks">
+              <thead>
+                <tr><th>Level</th><th>Attack</th><th>Type</th><th>Effect</th><th>Accuracy</th><th>AP</th></tr>
+              </thead>
+              <tbody>
+                <tr v-for="a in p.attacks" :key="a.id + a.level">
+                  <td class="pm-num">{{ a.level }}</td>
+                  <td><strong>{{ a.name }}</strong></td>
+                  <td><span class="pm-chip" :class="`t-${a.type}`">{{ a.type }}</span></td>
+                  <td>
+                    <template v-if="a.effects.length === 1">{{ a.effects[0].text }}</template>
+                    <ul v-else class="pm-effects">
+                      <li v-for="(fx, i) in a.effects" :key="i">{{ fx.text }}<span v-if="fx.chance" class="pm-muted"> ({{ fx.chance }})</span></li>
+                    </ul>
+                  </td>
+                  <td class="pm-num">{{ a.accuracy ?? '-' }}</td>
+                  <td class="pm-num">{{ a.pp ?? 'No limit' }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Notes written in notes/mortys/<page>.md appear here; the card hides itself when there are none -->
+        <section class="pm-card pm-notes"><slot /></section>
+
+        <nav class="pm-prevnext" aria-label="Neighbouring Mortys">
+          <a v-if="p.prev" :href="withBase(`/mortys/${p.prev.slug}`)">Previous: #{{ pad(p.prev.number) }} {{ p.prev.name }}</a>
+          <span v-else></span>
+          <a v-if="p.next" :href="withBase(`/mortys/${p.next.slug}`)">Next: #{{ pad(p.next.number) }} {{ p.next.name }}</a>
+        </nav>
+
+        <p class="pm-muted pm-editnotes"><a :href="notesLink" target="_blank" rel="noopener">{{ p.hasNotes ? 'Edit the notes for this Morty' : 'Add notes or tips for this Morty' }}</a></p>
       </div>
-    </section>
-
-    <div class="pm-cards-2">
-      <section class="pm-card">
-        <h2>Information</h2>
-        <dl class="pm-dl">
-          <dt>Number</dt><dd>{{ p.number }}</dd>
-          <dt>Rarity</dt><dd>{{ p.rarity }}</dd>
-          <dt>Type</dt><dd>{{ p.type }}</dd>
-          <dt>Gender</dt><dd>{{ p.gender }}</dd>
-          <dt>Height</dt><dd>{{ p.height }}</dd>
-          <dt>Weight</dt><dd>{{ p.weight }}</dd>
-          <dt>Evolution tier</dt><dd>{{ p.tier }}</dd>
-          <dt>Badges required</dt><dd>{{ p.badges ?? 'N/A' }}</dd>
-          <dt>Base XP</dt><dd>{{ p.xp }}</dd>
-        </dl>
-      </section>
-
-      <section class="pm-card">
-        <h2>Base stats</h2>
-        <ul class="pm-stats">
-          <li v-for="s in stats" :key="s.label">
-            <span>{{ s.label }}</span>
-            <strong>{{ s.value }}</strong>
-            <span class="pm-bar" aria-hidden="true"><span :style="{ width: (s.value / maxStat) * 100 + '%' }"></span></span>
-          </li>
-          <li class="pm-stats-total"><span>Total</span><strong>{{ p.total }}</strong></li>
-        </ul>
-      </section>
     </div>
-
-    <section class="pm-card">
-      <h2>Evolution</h2>
-      <ol v-if="p.chain.length > 1" class="pm-chain">
-        <template v-for="(s, i) in p.chain" :key="s.slug">
-          <li class="pm-chain-step" :class="{ current: s.slug === p.slug }">
-            <a :href="withBase(`/mortys/${s.slug}`)" :aria-current="s.slug === p.slug ? 'page' : undefined">
-              <MortyImg :image="s.image" :number="s.number" :name="s.name" :size="72" />
-              <strong>{{ s.name }}</strong>
-              <span class="pm-muted">#{{ pad(s.number) }}</span>
-            </a>
-          </li>
-          <li v-if="i < p.chain.length - 1" class="pm-chain-link">
-            <span class="pm-chain-need">Needs {{ s.needed ?? '?' }}</span>
-            <span class="pm-chain-arrow" aria-hidden="true"></span>
-          </li>
-        </template>
-      </ol>
-      <p v-else class="pm-muted">{{ p.name }} does not evolve.</p>
-      <p v-if="p.chain.length > 1" class="pm-muted pm-chain-note">Each number is how many of that Morty are needed to evolve it in multiplayer, including the one being evolved.</p>
-    </section>
-
-    <section class="pm-card">
-      <h2>Attacks</h2>
-      <div class="pm-table-wrap">
-        <table class="pm-table pm-attacks">
-          <thead>
-            <tr><th>Level</th><th>Attack</th><th>Type</th><th>Effect</th><th>Accuracy</th><th>AP</th></tr>
-          </thead>
-          <tbody>
-            <tr v-for="a in p.attacks" :key="a.id + a.level">
-              <td class="pm-num">{{ a.level }}</td>
-              <td><strong>{{ a.name }}</strong></td>
-              <td><span class="pm-chip" :class="`t-${a.type}`">{{ a.type }}</span></td>
-              <td>
-                <template v-if="a.effects.length === 1">{{ a.effects[0].text }}</template>
-                <ul v-else class="pm-effects">
-                  <li v-for="(fx, i) in a.effects" :key="i">{{ fx.text }}<span v-if="fx.chance" class="pm-muted"> ({{ fx.chance }})</span></li>
-                </ul>
-              </td>
-              <td class="pm-num">{{ a.accuracy ?? '-' }}</td>
-              <td class="pm-num">{{ a.pp ?? 'No limit' }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <!-- Notes written in notes/mortys/<page>.md appear here; the card hides itself when there are none -->
-    <section class="pm-card pm-notes"><slot /></section>
-
-    <nav class="pm-prevnext" aria-label="Neighbouring Mortys">
-      <a v-if="p.prev" :href="withBase(`/mortys/${p.prev.slug}`)">Previous: #{{ pad(p.prev.number) }} {{ p.prev.name }}</a>
-      <span v-else></span>
-      <a v-if="p.next" :href="withBase(`/mortys/${p.next.slug}`)">Next: #{{ pad(p.next.number) }} {{ p.next.name }}</a>
-    </nav>
-
-    <p class="pm-muted pm-editnotes"><a :href="notesLink" target="_blank" rel="noopener">{{ p.hasNotes ? 'Edit the notes for this Morty' : 'Add notes or tips for this Morty' }}</a></p>
   </div>
 </template>

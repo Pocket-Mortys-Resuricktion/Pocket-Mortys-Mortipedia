@@ -2,7 +2,7 @@
 // Lists Mortys that have no image, image files that match no Morty, and the closest guess for each.
 import { loadMortys, listImageFiles, normalizeName, findImageFile } from '../docs/.vitepress/lib/gamedata.mjs'
 
-const mortys = loadMortys()
+const mortys = await loadMortys()
 const files = listImageFiles()
 const used = new Set(mortys.filter((m) => m.image).map((m) => normalizeName(decodeURIComponent(m.image.split('/').pop()))))
 const unmatched = files.filter((f) => !used.has(normalizeName(f)))

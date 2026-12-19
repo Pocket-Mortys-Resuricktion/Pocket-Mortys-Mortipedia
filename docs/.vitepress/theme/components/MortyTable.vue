@@ -84,7 +84,9 @@ function reset() { q.value = ''; type.value = ''; rarity.value = '' }
             <td class="pm-num">{{ m.number }}</td>
             <td class="is-name">
               <a :href="withBase(`/mortys/${m.slug}`)" class="pm-namecell">
-                <MortyImg :image="m.image" :number="m.number" :name="m.name" :size="36" />
+                <!-- The Morty's icon emote (e.g. 001Morty.png); without one, its front picture or number -->
+                <img v-if="m.icon" class="pm-icon" :src="withBase(m.icon)" alt="" width="36" height="36" loading="lazy" />
+                <MortyImg v-else :image="m.image" :image-box="m.imageBox" :number="m.number" :name="m.name" :size="36" />
                 <span>{{ m.name }}</span>
               </a>
             </td>

@@ -2,9 +2,11 @@
 import { ref, computed, watch, onBeforeUnmount, onMounted } from 'vue'
 import { withBase } from 'vitepress'
 import { SpriteFx, shinyAt, pulseAt } from '../lib/spriteFx.js'
+import { cropStyle, cropScale } from '../lib/crop.js'
 
 const props = defineProps({
   image: String,
+  imageBox: Object, // where the Morty sits in the picture; when known, the empty edges are cropped off
   number: Number,
   name: String,
   size: { type: Number, default: 220 },
@@ -16,6 +18,7 @@ const ready = ref(false)
 const canvas = ref(null)
 const active = computed(() => shiny.value || pulsing.value)
 const canvasStyle = ref({})
+const imgStyle = computed(() => (props.imageBox ? cropStyle(props.imageBox, props.size) : null))
 
 let fx = null
 let raf = 0
@@ -33,9 +36,20 @@ async function ensureLoaded() {
     fx = new SpriteFx(canvas.value)
     await fx.load(withBase(props.image), withBase('/assets/effects/PulseTexture.png'))
     loadedFor = props.image
-    // Same on-screen size as the plain image so nothing jumps when an effect is switched on
-    const k = props.size / Math.max(fx.w, fx.h)
-    canvasStyle.value = { width: fx.W * k + 'px', height: fx.H * k + 'px' }
+    // Same on-screen size and place as the plain image so nothing jumps when an effect is switched on
+    const box = props.imageBox
+    if (box) {
+      // k = screen pixels per picture pixel; the canvas holds the whole picture shrunk by fx.scale, plus padding
+      const k = cropScale(box, props.size) / fx.scale
+      const img = cropStyle(box, props.size)
+      canvasStyle.value = {
+        width: fx.W * k + 'px', height: fx.H * k + 'px',
+        left: parseFloat(img.left) - fx.pad * k + 'px', top: parseFloat(img.top) - fx.pad * k + 'px', transform: 'none',
+      }
+    } else {
+      const k = props.size / Math.max(fx.w, fx.h)
+      canvasStyle.value = { width: fx.W * k + 'px', height: fx.H * k + 'px' }
+    }
     ready.value = true
     return true
   } catch (e) {
@@ -71,7 +85,7 @@ async function refresh() {
 }
 
 watch([shiny, pulsing], refresh)
-watch(() => props.image, () => { fx = null; loadedFor = ''; ready.value = false; refresh() })
+watch(() => [props.image, props.imageBox], () => { fx = null; loadedFor = ''; ready.value = false; refresh() })
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 </script>
 
@@ -83,7 +97,15 @@ onBeforeUnmount(() => cancelAnimationFrame(raf))
     </div>
     <div class="pm-sprite-stage" :style="{ width: size + 'px', height: size + 'px' }">
       <img
-        v-if="image"
+        v-if="image && imageBox"
+        class="pm-crop-img"
+        :class="{ 'pm-sprite-hidden': active && ready }"
+        :src="withBase(image)"
+        :alt="name"
+        :style="imgStyle"
+      />
+      <img
+        v-else-if="image"
         class="pm-img"
         :class="{ 'pm-sprite-hidden': active && ready }"
         :src="withBase(image)"

@@ -1,0 +1,30 @@
+Copy everything in this folder into your Pocket-Mortys-Mortipedia folder, replacing files with the same name.
+Then run "npm install" once (it adds sharp, which the build uses to measure the pictures).
+If you copied in the earlier version of this update, also delete scripts/normalize-images.mjs
+and the docs/public/assets/MortyFrontSized folder if it exists. They are no longer used.
+
+Changed:
+  .gitignore                                    ignores desktop.ini and Thumbs.db
+  README.md                                     archive wording, Campaign/Multiplayer, picture cropping, emote names
+  package.json, package-lock.json               adds sharp
+  scripts/check-images.mjs                      works with the new picture measuring
+  docs/.vitepress/config.mjs                    archive footer and site description
+  docs/.vitepress/lib/emotes.mjs                lets Vue pages look up emote files
+  docs/.vitepress/lib/gamedata.mjs              multiplayer spawns and XP, icons, gender emotes, picture boxes
+  docs/.vitepress/theme/style.css               sidebar layout, mode switch, list icons, cropping, home fix
+  docs/.vitepress/theme/lib/spriteFx.js         lets the Shiny/Pulsing effects line up with a cropped picture
+  docs/.vitepress/theme/components/HomePage.vue      archive notice, cropped pictures
+  docs/.vitepress/theme/components/MortyDetail.vue   sidebar and Campaign/Multiplayer switch
+  docs/.vitepress/theme/components/MortyImg.vue      shows pictures with empty edges cropped
+  docs/.vitepress/theme/components/MortySprite.vue   same, for the big picture and its effects
+  docs/.vitepress/theme/components/MortySearch.vue   cropped pictures
+  docs/.vitepress/theme/components/MortyTable.vue    Morty icons
+  docs/data/mortys.data.js, docs/mortys/[id].paths.js  wait for the picture measuring; rebuild on new files
+
+New:
+  docs/.vitepress/lib/imagebounds.mjs           measures where the Morty is inside each picture (files untouched)
+  docs/.vitepress/theme/lib/crop.js             works out how to show just that part
+  docs/.vitepress/theme/lib/gameMode.js         remembers Campaign or Multiplayer between pages
+  game-data/multiplayer/AllSpawnsMP.txt         your spawn file, unchanged
+  game-data/multiplayer/MortyXPsMP.txt          your multiplayer XP file, unchanged
+  game-data/multiplayer/spawn-overrides.json    Pocket Sized Morty: all 7 dimensions, chance Unknown

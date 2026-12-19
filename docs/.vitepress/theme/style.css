@@ -158,16 +158,12 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-card { background: var(--pm-card); border: 1px solid var(--pm-line); border-radius: 12px; padding: 22px 24px; }
 .pm-wrap .pm-card { margin-top: 20px; }
 .pm-card .pm-table-wrap { border: 0; border-radius: 0; background: transparent; margin: 0 -8px; }
-.pm-hero { display: flex; gap: 32px; align-items: stretch; flex-wrap: wrap; }
-.pm-hero-text { flex: 1; min-width: 260px; align-self: center; }
 .pm-sprite-panel { display: flex; flex-direction: column; align-items: center; padding: 16px 22px 22px; border-radius: 10px;
   background: color-mix(in srgb, var(--t-Normal-bg) 75%, transparent); border: 1px solid color-mix(in srgb, var(--t-Normal-fg) 18%, transparent); }
 .panel-Rock { background: color-mix(in srgb, var(--t-Rock-bg) 75%, transparent); border-color: color-mix(in srgb, var(--t-Rock-fg) 22%, transparent); }
 .panel-Paper { background: color-mix(in srgb, var(--t-Paper-bg) 75%, transparent); border-color: color-mix(in srgb, var(--t-Paper-fg) 22%, transparent); }
 .panel-Scissors { background: color-mix(in srgb, var(--t-Scissors-bg) 75%, transparent); border-color: color-mix(in srgb, var(--t-Scissors-fg) 22%, transparent); }
 .pm-sprite { display: flex; flex-direction: column; align-items: center; }
-.pm-cards-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 20px; margin-top: 20px; }
-.pm-wrap .pm-cards-2 .pm-card { margin-top: 0; }
 .pm-notes:not(:has(h2)) { display: none; }
 .pm-notes > :first-child { margin-top: 0; }
 .pm-notes h2 { margin: 0 0 12px; }
@@ -186,3 +182,45 @@ body { font-feature-settings: 'tnum' 1; }
 
 /* Emotes written as :name: in markdown pages */
 .pm-emote { display: inline; height: 1.5em; width: auto; vertical-align: -0.35em; margin: 0 0.1em; }
+
+/* Morty page layout. Phones: one column (heading, sidebar, rest of the page).
+   Wide screens: a sidebar with the picture, game mode, information and base stats. */
+.pm-morty { display: grid; gap: 20px; margin-top: 24px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'side' 'main'; }
+.pm-morty-head { grid-area: head; }
+.pm-side { grid-area: side; display: flex; flex-direction: column; gap: 16px; }
+.pm-morty-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+.pm-wrap .pm-morty .pm-card { margin-top: 0; }
+.pm-wrap .pm-morty section { margin-top: 0; }
+.pm-side .pm-card { padding: 18px 20px; }
+.pm-side h2 { font-size: 1.1rem; }
+@media (min-width: 960px) {
+  .pm-morty { grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: 'side head' 'side main'; gap: 20px 32px; align-items: start; }
+  .pm-morty-head { align-self: end; }
+}
+
+/* Campaign / Multiplayer switch */
+.pm-mode-switch { display: grid; grid-template-columns: 1fr 1fr; padding: 3px; margin-bottom: 12px; border: 1px solid var(--pm-line); border-radius: 999px; background: var(--pm-soft); }
+.pm-mode-switch button { padding: 6px 10px; border: 0; border-radius: 999px; background: transparent; color: var(--pm-ink); font: inherit; font-weight: 600; cursor: pointer; }
+.pm-mode-switch button[aria-pressed='true'] { background: var(--vp-c-brand-1); color: #fff; }
+.dark .pm-mode-switch button[aria-pressed='true'] { color: #0e1a16; }
+.pm-mode-switch button:focus-visible { outline: 2px solid var(--vp-c-brand-2); outline-offset: 2px; }
+.pm-side-h3 { font-family: var(--pm-display); font-size: 1rem; font-weight: 650; margin: 16px 0 6px; }
+.pm-spawns { width: 100%; border-collapse: collapse; display: table; margin: 0; font-size: 0.95rem; }
+.pm-spawns th, .pm-spawns td { padding: 6px 0; border: 0; border-bottom: 1px solid var(--pm-line); background: transparent; text-align: left; }
+.pm-spawns tr { background: transparent !important; border: 0; }
+.pm-spawns th { color: var(--pm-muted); font-weight: 600; }
+.pm-spawns .pm-num, .pm-spawns th:last-child { text-align: right; }
+.pm-mode-note { margin: 12px 0 0; }
+.pm-gender { display: flex; align-items: center; gap: 4px; }
+.pm-gender .pm-emote { margin: 0; vertical-align: 0; }
+
+/* Morty icons on the Morty list */
+.pm-icon { width: 36px; height: 36px; object-fit: contain; flex: none; }
+
+/* Archive notice on the home page */
+.pm-archive-note { margin: 0 0 22px; padding: 10px 14px; max-width: 40em; border: 1px solid var(--pm-line); border-left: 4px solid var(--vp-c-brand-1); border-radius: 8px; background: var(--pm-card); }
+
+/* Pictures shown with their empty edges cropped off (the files are not changed; see lib/crop.js) */
+.pm-crop { position: relative; display: inline-block; overflow: hidden; vertical-align: middle; }
+.pm-crop img, .pm-crop-img { position: absolute; max-width: none; border-radius: 0; }
+.pm-sprite-panel { overflow: hidden; } /* clips the see-through parts of a cropped picture that stick out */

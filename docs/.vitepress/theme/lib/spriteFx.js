@@ -56,6 +56,7 @@ export class SpriteFx {
     const pad = d + 2                                   // room for the pulse outline
     const W = w + pad * 2, H = h + pad * 2
     this.w = w; this.h = h; this.W = W; this.H = H
+    this.scale = scale; this.pad = pad              // used to line the canvas up with a cropped picture
     this.canvas.width = W
     this.canvas.height = H
 

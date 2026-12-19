@@ -1,12 +1,24 @@
-// Reads the raw game JSON files in /game-data and turns them into clean,
-// readable objects. Nothing here is edited by hand: replace the JSON files
-// after a game update and the whole site updates.
+// Reads the raw game files in /game-data and turns them into clean, readable objects.
+// The game's multiplayer shut down in April 2026, so this data is a finished archive:
+// fix a value in game-data/ and every page that shows it is fixed on the next build.
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { readEmotes, emotePath } from './emotes.mjs'
+import { loadImageBounds } from './imagebounds.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
 const readJson = (file) => JSON.parse(fs.readFileSync(path.join(root, 'game-data', file), 'utf8'))
+const readText = (file) => {
+  const p = path.join(root, 'game-data', file)
+  return fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : ''
+}
+
+// Multiplayer worlds, as numbered in AllSpawnsMP.txt ("WORLD 1" = W1 = Mortyland)
+export const WORLDS = {
+  1: 'Mortyland', 2: 'Plumbubo Prime 51b', 3: 'Mortopia', 4: 'GF Mortanic',
+  5: 'Anime Dimension', 6: 'Anatomy Park', 7: 'Froopyland',
+}
 
 const RARITY = { 1: 'Common', 2: 'Rare', 3: 'Epic', 4: 'Exotic' }
 const STAT_NAMES = {
@@ -19,6 +31,7 @@ const STAT_NAMES = {
 // Matching ignores capital letters and the file type (.png/.webp), because GitHub's servers care about
 // capitals but Windows does not. game-data/image-overrides.json can map an asset ID to any file name.
 export const imageDir = path.join(root, 'docs/public/assets/MortyFront')
+const boundsCache = path.join(root, 'docs/.vitepress/cache/image-bounds.json')
 export const normalizeName = (s) => s.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]/g, '')
 export const listImageFiles = () => (fs.existsSync(imageDir) ? fs.readdirSync(imageDir).filter((f) => /\.(png|webp|gif)$/i.test(f)) : [])
 const overridesFile = path.join(root, 'game-data/image-overrides.json')
@@ -32,6 +45,50 @@ export function findImageFile(assetId, files, overrides = {}) {
 const toInt = (v) => (v === '' || v == null || Number.isNaN(parseInt(v, 10)) ? null : parseInt(v, 10))
 const slugify = (s) => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 const pct = (n) => `${Math.round((n > 1 ? n / 100 : n) * 100)}%`
+
+// Morty icon emote name: 3-digit number + English name without a final " Morty",
+// spaces and punctuation removed. "Mr. Stabby Morty" #475 -> "475MrStabby", "Morty" #1 -> "001Morty".
+export const iconName = (number, name) =>
+  String(number).padStart(3, '0') + name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ Morty$/, '').replace(/[^A-Za-z0-9]/g, '')
+
+// ---- Multiplayer data (measured by the wiki's author; the game files do not have it) ----
+// AllSpawnsMP.txt: one "WORLD n STATISTICS" block per world, each with a "Morty spawn rates:" list like
+//   (#561) Pizza Box Morty has a spawn chance of 4.17% (307 found)
+// Only that list is read; the item and crate lists below it are skipped.
+function loadMpSpawns() {
+  const byNumber = {}
+  let world = null
+  let inMortyList = false
+  for (const raw of readText('multiplayer/AllSpawnsMP.txt').split(/\r?\n/)) {
+    const line = raw.trim()
+    const head = line.match(/^=+ WORLD (\d+) STATISTICS =+$/)
+    if (head) { world = toInt(head[1]); inMortyList = false; continue }
+    if (/^Morty spawn rates:$/i.test(line)) { inMortyList = true; continue }
+    if (!line || /:$/.test(line)) { inMortyList = false; continue }
+    if (!inMortyList || !world) continue
+    const m = line.match(/^\(#(\d+)\) .+ has a spawn chance of ([\d.]+)% \((\d+) found\)$/)
+    if (m) (byNumber[toInt(m[1])] ??= []).push({ world, chance: `${m[2]}%` })
+  }
+  // Hand-written entries for Mortys whose spawn rate was never measured (Pocket Sized Morty)
+  const overrides = fs.existsSync(path.join(root, 'game-data/multiplayer/spawn-overrides.json'))
+    ? readJson('multiplayer/spawn-overrides.json') : {}
+  for (const [num, o] of Object.entries(overrides)) {
+    if (num.startsWith('_') || !Array.isArray(o.worlds)) continue
+    byNumber[toInt(num)] = o.worlds.map((w) => ({ world: toInt(w), chance: o.chance ?? null }))
+  }
+  for (const list of Object.values(byNumber)) list.sort((a, b) => a.world - b.world)
+  return byNumber
+}
+
+// MortyXPsMP.txt:  (#001) MortyDefault | Base XP: 75 | XP Gained: 1071   (only Base XP is used)
+function loadMpBaseXp() {
+  const out = {}
+  for (const line of readText('multiplayer/MortyXPsMP.txt').split(/\r?\n/)) {
+    const m = line.trim().match(/^\(#(\d+)\) \S+ \| Base XP: ([\d.]+)/)
+    if (m) out[toInt(m[1])] = Number(m[2])
+  }
+  return out
+}
 
 // "{Type:Hit, Power:50, Accuracy:0.95},{...}" -> [{Type:'Hit', Power:'50', ...}]
 function parseEffects(raw) {
@@ -65,13 +122,18 @@ function describeEffect(fx) {
   return { text, chance }
 }
 
-export function loadMortys() {
+// async because measuring the pictures (see imagebounds.mjs) takes time
+export async function loadMortys() {
   const info = readJson('MortyInfo.json')
   const mp = Object.fromEntries(readJson('mpMortyInfo.json').map((m) => [m.morty_id, m]))
   const names = readJson('EN.json')
   const attackDefs = readJson('AttackInfo.json')
   const imageFiles = listImageFiles()
+  const bounds = await loadImageBounds(imageDir, imageFiles, boundsCache)
   const overrides = loadOverrides()
+  const emoteFiles = readEmotes()
+  const mpSpawns = loadMpSpawns()
+  const mpXp = loadMpBaseXp()
 
   const attackCache = {}
   const attack = (id) => (attackCache[id] ??= (() => {
@@ -92,6 +154,8 @@ export function loadMortys() {
     const number = toInt(m.number)
     const name = text.name || m.id
     const imageFile = findImageFile(m.assetid, imageFiles, overrides)
+    const badges = (toInt(m.badgereq) ?? -1) < 0 ? null : toInt(m.badgereq)
+    const evolveCount = mp[m.id]?.evolution_req != null ? mp[m.id].evolution_req + 1 : null
     return {
       id: m.id,
       assetId: m.assetid,
@@ -101,6 +165,8 @@ export function loadMortys() {
       description: text.description || '',
       characteristic: text.characteristic || '',
       gender: m.gender === 'FEMALE' ? 'Female' : 'Male',
+      genderIcon: emotePath(m.gender === 'FEMALE' ? 'female' : 'male', emoteFiles),
+      icon: emotePath(iconName(number, name), emoteFiles),
       height: m.height,
       weight: m.weight,
       type: m.elementtype || 'Normal',
@@ -111,12 +177,25 @@ export function loadMortys() {
       def: toInt(m.defencebase),
       spd: toInt(m.speedbase),
       total: toInt(m.stattotal),
-      badges: (toInt(m.badgereq) ?? -1) < 0 ? null : toInt(m.badgereq),
+      badges,
       tier: toInt(m.evolutiontier),
       evolvesIntoId: m.evolution || null,
       // The game file counts the extra Mortys needed; the wiki shows the total including the original.
-      evolveCount: mp[m.id]?.evolution_req != null ? mp[m.id].evolution_req + 1 : null,
+      evolveCount,
       image: imageFile ? `/assets/MortyFront/${encodeURIComponent(imageFile)}` : null,
+      // Where the Morty sits inside its picture, used to crop the empty edges when it is shown
+      imageBox: imageFile ? bounds[imageFile] ?? null : null,
+      // Shown by the Campaign / Multiplayer switch on the Morty page. Nothing appears in both.
+      campaign: {
+        spawns: badges !== null,        // a badge requirement of -1 or blank means it never spawns
+        badges,
+        xp: toInt(m.defeatedxp),
+      },
+      multiplayer: {
+        spawns: (mpSpawns[number] || []).map((s) => ({ ...s, dimension: WORLDS[s.world] || `World ${s.world}` })),
+        evolveCount,
+        xp: mpXp[number] ?? null,
+      },
       attacks: m.attacks.split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
         const [id, level] = s.split(':')
         return { level: toInt(level), ...attack(id) }
@@ -126,7 +205,7 @@ export function loadMortys() {
 
   // Evolution links (Morty -> the Morty it turns into, and the reverse)
   const byId = Object.fromEntries(list.map((m) => [m.id, m]))
-  const ref = (m) => ({ number: m.number, slug: m.slug, name: m.name, image: m.image })
+  const ref = (m) => ({ number: m.number, slug: m.slug, name: m.name, image: m.image, imageBox: m.imageBox })
   for (const m of list) {
     m.evolvesInto = m.evolvesIntoId && byId[m.evolvesIntoId] ? ref(byId[m.evolvesIntoId]) : null
     m.evolvesFrom = list.filter((o) => o.evolvesIntoId === m.id).map(ref)
@@ -151,5 +230,5 @@ export function loadMortys() {
 export const toRow = (m) => ({
   number: m.number, slug: m.slug, name: m.name, type: m.type, rarity: m.rarity,
   xp: m.xp, hp: m.hp, atk: m.atk, def: m.def, spd: m.spd, total: m.total,
-  evolveCount: m.evolveCount, badges: m.badges, image: m.image,
+  evolveCount: m.evolveCount, badges: m.badges, image: m.image, imageBox: m.imageBox, icon: m.icon,
 })

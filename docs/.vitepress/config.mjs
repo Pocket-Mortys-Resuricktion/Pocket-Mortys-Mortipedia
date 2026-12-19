@@ -8,7 +8,7 @@ const branch = 'main'
 export default defineConfig({
   title: 'Pocket Mortys Wiki',
   titleTemplate: ':title | Pocket Mortys Wiki',
-  description: 'Stats, attacks and evolutions for every Morty, read straight from the game files.',
+  description: 'An archive of Pocket Mortys game data: stats, attacks, evolutions and spawns for every Morty.',
   // A project site lives at /repo-name/, so the deploy Action sets BASE. Locally it is just "/".
   base: process.env.BASE || '/',
   cleanUrls: true,
@@ -31,6 +31,8 @@ export default defineConfig({
       },
     ],
     socialLinks: [{ icon: 'github', link: `https://github.com/${repo}` }],
+    // Shown at the bottom of every page
+    footer: { message: 'An archive of Pocket Mortys game data. Multiplayer shut down in April 2026.' },
   },
 
   // Gives every generated Morty page its own browser-tab title.

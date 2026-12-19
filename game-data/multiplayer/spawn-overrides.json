@@ -1,0 +1,4 @@
+{
+  "_about": "Spawn entries that AllSpawnsMP.txt does not have. Keys are Morty numbers. \"worlds\" are world numbers (1 Mortyland to 7 Froopyland). A chance of null shows as Unknown.",
+  "564": { "worlds": [1, 2, 3, 4, 5, 6, 7], "chance": null }
+}
