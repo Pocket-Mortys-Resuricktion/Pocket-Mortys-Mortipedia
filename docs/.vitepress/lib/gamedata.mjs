@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { readEmotes, emotePath } from './emotes.mjs'
+import { readEmotes, emotePath, findIcon } from './emotes.mjs'
 import { loadImageBounds } from './imagebounds.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -21,9 +21,16 @@ export const WORLDS = {
 }
 
 const RARITY = { 1: 'Common', 2: 'Rare', 3: 'Epic', 4: 'Exotic' }
-const STAT_NAMES = {
-  Defence: 'Defense', Attack: 'Attack', Speed: 'Speed', Evade: 'Evasion', Accuracy: 'Accuracy',
-  Crit: 'Crit chance', Current_move_crit: "this move's crit chance", Next_attack: 'next attack',
+// Stat names as shown on the site. "tip" is the explanation shown when someone taps or hovers the name.
+const STATS = {
+  Defence: { label: 'Defense' },
+  Attack: { label: 'Attack' },
+  Speed: { label: 'Speed' },
+  Evade: { label: 'Evasion' },
+  Accuracy: { label: 'Accuracy' },
+  Crit: { label: 'Crit chance', tip: 'Raises the chance of a critical hit. It lasts like other stat changes. Exactly how much each stack adds is not known.' },
+  Current_move_crit: { label: 'Next attack crit', tip: "Only for the next attack. The power is added to the base crit chance of 10%, so a power of 0.7 makes the next attack's crit chance 80%." },
+  Next_attack: { label: 'Next attack', tip: 'Multiplies the damage of the next attack. 1 stack makes it 2x and 6 stacks make it 6x.' },
 }
 
 // ---- Morty images -------------------------------------------------------
@@ -32,6 +39,36 @@ const STAT_NAMES = {
 // capitals but Windows does not. game-data/image-overrides.json can map an asset ID to any file name.
 export const imageDir = path.join(root, 'docs/public/assets/MortyFront')
 const boundsCache = path.join(root, 'docs/.vitepress/cache/image-bounds.json')
+// Back pictures, named like the fronts: MortyAcidRainBack.png (asset name + Back)
+export const backDir = path.join(root, 'docs/public/assets/MortyBack')
+const backBoundsCache = path.join(root, 'docs/.vitepress/cache/image-bounds-back.json')
+// Walking sprites: OverworldSprites/Down, /Side and /Up, named like MortyAcePilotDown_1.png
+export const overworldDir = path.join(root, 'docs/public/assets/OverworldSprites')
+const listImagesIn = (dir) => (fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /\.(png|webp|gif)$/i.test(f)) : [])
+
+// { normalised asset name: { down: [urls], side: [urls], up: [urls] } }, frames in number order
+function loadOverworld() {
+  const found = {}
+  if (!fs.existsSync(overworldDir)) return {}
+  for (const sub of fs.readdirSync(overworldDir, { withFileTypes: true })) {
+    if (!sub.isDirectory()) continue
+    for (const f of listImagesIn(path.join(overworldDir, sub.name))) {
+      const m = f.match(/^(.+?)(down|up|side)_(\d+)\.[a-z0-9]+$/i)
+      if (!m) continue
+      const dirs = (found[normalizeName(m[1])] ??= {})
+      ;(dirs[m[2].toLowerCase()] ??= []).push({
+        n: toInt(m[3]),
+        url: `/assets/OverworldSprites/${encodeURIComponent(sub.name)}/${encodeURIComponent(f)}`,
+      })
+    }
+  }
+  const out = {}
+  for (const [key, dirs] of Object.entries(found)) {
+    out[key] = {}
+    for (const [d, frames] of Object.entries(dirs)) out[key][d] = frames.sort((a, b) => a.n - b.n).map((x) => x.url)
+  }
+  return out
+}
 export const normalizeName = (s) => s.toLowerCase().replace(/\.[a-z0-9]+$/, '').replace(/[^a-z0-9]/g, '')
 export const listImageFiles = () => (fs.existsSync(imageDir) ? fs.readdirSync(imageDir).filter((f) => /\.(png|webp|gif)$/i.test(f)) : [])
 const overridesFile = path.join(root, 'game-data/image-overrides.json')
@@ -44,7 +81,6 @@ export function findImageFile(assetId, files, overrides = {}) {
 
 const toInt = (v) => (v === '' || v == null || Number.isNaN(parseInt(v, 10)) ? null : parseInt(v, 10))
 const slugify = (s) => s.toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const pct = (n) => `${Math.round((n > 1 ? n / 100 : n) * 100)}%`
 
 // Morty icon emote name: 3-digit number + English name without a final " Morty",
 // spaces and punctuation removed. "Mr. Stabby Morty" #475 -> "475MrStabby", "Morty" #1 -> "001Morty".
@@ -90,36 +126,67 @@ function loadMpBaseXp() {
   return out
 }
 
-// "{Type:Hit, Power:50, Accuracy:0.95},{...}" -> [{Type:'Hit', Power:'50', ...}]
+// "{Type:Hit, Power:50, Accuracy:0.95:false},{...}" -> [{ Type: 'Hit', Power: '50', Accuracy: '0.95', AccuracyFlag: 'false' }, ...]
+// Some actions have a third value after Accuracy (true or false). Like mortyBot.py's ⏹ marker, the site reads
+// "false" as: if this action misses, the rest of the move is skipped. (The bot's lookup command also reads that
+// value as "targets itself", which contradicts attacks like Poison Spit, so that reading is not used.)
 function parseEffects(raw) {
   return (raw.match(/\{[^}]*\}/g) || []).map((group) => {
     const fx = {}
     for (const part of group.slice(1, -1).split(',')) {
-      const [k, v] = part.split(':').map((s) => s.trim())
-      if (k) fx[k] = v
+      const [k, v, flag] = part.split(':').map((x) => x.trim())
+      if (!k) continue
+      // keys in any capitals (ToSelf / toself), stored with the game's usual spelling
+      const key = { toself: 'ToSelf', type: 'Type', power: 'Power', accuracy: 'Accuracy', stat: 'Stat', percent: 'Percent' }[k.toLowerCase()] || k
+      fx[key] = v
+      if (flag !== undefined) fx[`${key}Flag`] = flag
     }
     return fx
   })
 }
 
-function describeEffect(fx) {
-  const power = fx.Power !== undefined ? parseFloat(fx.Power) : null
-  const self = fx.ToSelf && fx.ToSelf.toLowerCase() === 'true'
-  const chance = fx.Accuracy !== undefined ? pct(parseFloat(fx.Accuracy)) : null
-  let text
-  switch (fx.Type) {
-    case 'Hit': text = `Deals ${power} damage${self ? ' to itself' : ''}`; break
-    case 'Absorb': text = `Deals ${power} damage and recovers ${pct(parseFloat(fx.Percent))} of it`; break
-    case 'Poison': text = 'May poison the enemy'; break
-    case 'Paralyse': text = 'May paralyse the enemy'; break
-    case 'Stat': {
-      const stat = STAT_NAMES[fx.Stat] || fx.Stat
-      text = `${power > 0 ? 'Raises' : 'Lowers'} ${self ? 'own' : "the enemy's"} ${stat} by ${Math.abs(power)}`
-      break
-    }
-    default: text = `${fx.Type}`
+// One action of an attack, following mortyBot.py's lookup layout:
+// Type column (icon + word), Target (Self / Enemy), Power, Accuracy (100% when the game gives none).
+function describeAction(fx, attackType, emotes) {
+  const type = (fx.Type || '').toLowerCase()
+  const power = fx.Power !== undefined ? fx.Power : null
+  const powerNum = power !== null ? parseFloat(power) : 0
+  // Target: ToSelf decides; without it a stat raise targets the user and a stat drop the enemy
+  const self = fx.ToSelf !== undefined ? fx.ToSelf.toLowerCase() === 'true' : type === 'stat' && powerNum > 0
+  const acc = fx.Accuracy !== undefined && !Number.isNaN(parseFloat(fx.Accuracy)) ? parseFloat(fx.Accuracy) : 1
+  const elem = attackType || 'Normal'
+  const typeIcon = emotePath(`${elem.toLowerCase()}type`, emotes)
+  const out = {
+    kind: type,
+    label: fx.Type || elem,
+    icons: [],
+    tip: null,
+    target: self ? 'Self' : 'Enemy',
+    power,
+    heal: null,
+    accuracy: `${Math.round(acc * 100)}%`,
+    stops: (fx.AccuracyFlag || '').toLowerCase() === 'false',
   }
-  return { text, chance }
+  if (type === 'hit') { out.label = elem; out.icons = [typeIcon] }
+  else if (type === 'absorb') {
+    out.label = 'Absorb'
+    // A typed absorb uses its own emote (regenrock, regenpaper, regenscissors) like mortyBot.py's typed absorb
+    // emojis; without one it falls back to the type emote plus absorb. An untyped absorb uses absorb.
+    const typed = attackType ? emotePath(`regen${attackType.toLowerCase()}`, emotes) : null
+    out.icons = typed ? [typed] : [attackType ? typeIcon : null, emotePath('absorb', emotes)]
+    // mortyBot.py shows "Heals for 100%" when the game gives no Percent
+    out.heal = fx.Percent !== undefined ? `${Math.round(parseFloat(fx.Percent) * 100)}%` : '100%'
+  } else if (type === 'poison') { out.label = 'Poison'; out.icons = [emotePath('poisoned', emotes)]; out.power = null }
+  else if (type === 'paralyse' || type === 'paralyze') { out.label = 'Paralyze'; out.icons = [emotePath('paralyzed', emotes)]; out.power = null }
+  else if (type === 'stat') {
+    const st = STATS[fx.Stat] || { label: fx.Stat || 'Stat' }
+    out.label = st.label
+    out.tip = st.tip || null
+    out.icons = [emotePath(powerNum > 0 ? 'buff' : 'debuff', emotes)]
+    out.buff = powerNum > 0
+  }
+  out.icons = out.icons.filter(Boolean)
+  return out
 }
 
 // async because measuring the pictures (see imagebounds.mjs) takes time
@@ -130,6 +197,9 @@ export async function loadMortys() {
   const attackDefs = readJson('AttackInfo.json')
   const imageFiles = listImageFiles()
   const bounds = await loadImageBounds(imageDir, imageFiles, boundsCache)
+  const backFiles = listImagesIn(backDir)
+  const backBounds = await loadImageBounds(backDir, backFiles, backBoundsCache)
+  const overworld = loadOverworld()
   const overrides = loadOverrides()
   const emoteFiles = readEmotes()
   const mpSpawns = loadMpSpawns()
@@ -138,14 +208,15 @@ export async function loadMortys() {
   const attackCache = {}
   const attack = (id) => (attackCache[id] ??= (() => {
     const def = attackDefs[id]
-    const effects = parseEffects(def.effects).map(describeEffect)
+    const name = names.Attack[id]?.name || id
     return {
       id,
-      name: names.Attack[id]?.name || id,
+      name,
+      slug: slugify(name), // for the attack database pages, when they exist
+      description: names.Attack[id]?.description || '',
       type: def.elementtype || 'Normal',
       pp: def.pp === '-1' ? null : toInt(def.pp),
-      accuracy: effects[0]?.chance ?? null,
-      effects,
+      actions: parseEffects(def.effects).map((fx) => describeAction(fx, def.elementtype, emoteFiles)),
     }
   })())
 
@@ -154,6 +225,8 @@ export async function loadMortys() {
     const number = toInt(m.number)
     const name = text.name || m.id
     const imageFile = findImageFile(m.assetid, imageFiles, overrides)
+    const backFile = backFiles.find((f) => normalizeName(f) === normalizeName(`${m.assetid}Back`)) || null
+    const walk = overworld[normalizeName(m.assetid)] || {}
     const badges = (toInt(m.badgereq) ?? -1) < 0 ? null : toInt(m.badgereq)
     const evolveCount = mp[m.id]?.evolution_req != null ? mp[m.id].evolution_req + 1 : null
     return {
@@ -166,7 +239,7 @@ export async function loadMortys() {
       characteristic: text.characteristic || '',
       gender: m.gender === 'FEMALE' ? 'Female' : 'Male',
       genderIcon: emotePath(m.gender === 'FEMALE' ? 'female' : 'male', emoteFiles),
-      icon: emotePath(iconName(number, name), emoteFiles),
+      icon: findIcon(iconName(number, name), emoteFiles),
       height: m.height,
       weight: m.weight,
       type: m.elementtype || 'Normal',
@@ -185,6 +258,10 @@ export async function loadMortys() {
       image: imageFile ? `/assets/MortyFront/${encodeURIComponent(imageFile)}` : null,
       // Where the Morty sits inside its picture, used to crop the empty edges when it is shown
       imageBox: imageFile ? bounds[imageFile] ?? null : null,
+      back: backFile ? `/assets/MortyBack/${encodeURIComponent(backFile)}` : null,
+      backBox: backFile ? backBounds[backFile] ?? null : null,
+      // Walking animation frames, forward (Down), sideways and back (Up)
+      walk: { down: walk.down || [], side: walk.side || [], up: walk.up || [] },
       // Shown by the Campaign / Multiplayer switch on the Morty page. Nothing appears in both.
       campaign: {
         spawns: badges !== null,        // a badge requirement of -1 or blank means it never spawns

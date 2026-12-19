@@ -11,6 +11,8 @@ The wiki is made of plain files. Every Morty page is built automatically from th
 | `game-data/` | The raw game JSON files (`MortyInfo.json` is campaign data, `mpMortyInfo.json` multiplayer, plus `AttackInfo.json` and `EN.json`). | Only to fix a wrong value. |
 | `game-data/multiplayer/` | Multiplayer numbers the game files do not have: `AllSpawnsMP.txt` (where each Morty spawned and how often), `MortyXPsMP.txt` (multiplayer Base XP) and `spawn-overrides.json` (hand-written entries, such as Pocket Sized Morty's unknown spawn rate). | Only to fix a wrong value. |
 | `docs/public/assets/MortyFront/` | Original Morty images, named like `MortyStrayCatFront.png` (the game's asset name plus `Front.png`). | Add images here. |
+| `docs/public/assets/MortyBack/` | Back pictures, named like `MortyAcidRainBack.png`. Tapping the front picture on a Morty page shows the back. | Add images here. |
+| `docs/public/assets/OverworldSprites/` | Walking sprites in `Down/`, `Side/` and `Up/`, named like `MortyAcePilotDown_1.png`. Any number of frames works. | Add images here. |
 | `docs/public/assets/emotes/` | Small images used as emotes, including `male.png`, `female.png` and every Morty icon. | Add images here. |
 | `notes/mortys/` | Optional extra notes for a Morty, one file per Morty, e.g. `051-stray-cat-morty.md`. | Yes, write whatever you like in Markdown. |
 | `docs/.vitepress/config.mjs` | Site name and the top-bar dropdown menus. | Rarely. |
@@ -41,6 +43,10 @@ World numbers in `AllSpawnsMP.txt` map to dimension names in `docs/.vitepress/li
 
 The `npm run dev` preview is only for your own computer. Don't start it with `--host` or open its port to the internet: the preview tool (Vite) has known security holes when other people can reach it. The finished site that GitHub Pages publishes is plain files and is not affected.
 
+## Attacks on Morty pages
+
+The attacks table follows mortyBot.py's lookup command, laid out like pocketmortys.net. Each action of a move gets its own line across the Type, Target, Power and Accuracy columns. A move with several actions shows the bot's markers: ▶️ means the move keeps going even if that action misses, and ⏹️ means the rest of the move is skipped if it misses (an action written `Accuracy:0.9:false` in `AttackInfo.json`). Tapping or hovering a marker, or the names Crit chance, Next attack crit and Next attack, shows an explanation. Tapping an attack opens its description from `EN.json`, plus a button for the attack database. The button says "coming soon" until you set `attackPages: true` in `docs/.vitepress/config.mjs`; after that it links to `/attacks/<attack-name>`.
+
 ## Why every Morty looks the same size
 
 The official pictures come in many sizes with different amounts of empty, see-through space around them. The files are never changed. Instead, when the site is built it measures where the Morty actually is inside each picture, and every page shows only that part, scaled to fit a square. So a tall Morty fills the square's height and a wide Morty fills its width, wherever it sits in its file. The measurements are saved in `docs/.vitepress/cache/image-bounds.json` so later builds are fast, and a picture is measured again whenever you replace it. The code is in `docs/.vitepress/lib/imagebounds.mjs` (measuring) and `docs/.vitepress/theme/lib/crop.js` (showing).
@@ -60,7 +66,10 @@ Put an image in `docs/public/assets/emotes/` and use its file name between colon
 The site also uses some emotes by name:
 
 - **Gender:** `male` and `female` show next to the gender on every Morty page.
-- **Morty icons:** the Morty list shows each Morty's icon, named as the 3-digit number plus the English name with a final " Morty" dropped and spaces and punctuation removed. So `001Morty.png` is Default Morty, `564PocketSized.png` is Pocket Sized Morty and `475MrStabby.png` is Mr. Stabby Morty. A Morty with no icon file shows its front picture instead, or its number if it has no picture either.
+- **Attack icons:** `normaltype`, `rocktype`, `papertype` and `scissorstype` for typed attacks, `buff` and `debuff` for stat changes, `poisoned`, `paralyzed`, `absorb`, and `regenrock`, `regenpaper` and `regenscissors` for typed absorbs. Without the file, the word shows on its own.
+- **Rarity and types:** `CommonStar`, `RareStar`, `EpicStar`, `ExoticStar` (replace the coloured dot), and the four type emotes above inside every type label.
+- **Other labels:** `hpstat`, `attackstat`, `defensestat`, `speedstat` (base stats), `badge` (badge requirement), `xp` (Base XP), `evolve` (number to evolve), `shiny` and `pulsing` (the effect buttons), and one per dimension: `mortyland`, `plumbuboprime51b`, `mortopia`, `gfmortanic`, `animedimension`, `anatomypark`, `froopyland`.
+- **Morty icons:** the Morty list shows each Morty's icon, named as the 3-digit number plus the English name with a final " Morty" dropped and spaces and punctuation removed. So `001Morty.png` is Default Morty, `564PocketSized.png` is Pocket Sized Morty and `475MrStabby.png` is Mr. Stabby Morty. Punctuation in the file name doesn't matter, so `323MortyJr..png` and `366Beth'sPet.png` work too. A Morty with no icon file shows its front picture instead, or its number if it has no picture either.
 
 ## Put it on GitHub (private) and publish later
 

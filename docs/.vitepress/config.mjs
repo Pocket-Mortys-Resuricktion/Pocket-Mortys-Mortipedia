@@ -31,6 +31,9 @@ export default defineConfig({
       },
     ],
     socialLinks: [{ icon: 'github', link: `https://github.com/${repo}` }],
+    // Set to true once the attack database pages (/attacks/<name>) exist; until then the button
+    // in each attack's description box shows "coming soon" and can't be pressed.
+    attackPages: false,
     // Shown at the bottom of every page
     footer: { message: 'An archive of Pocket Mortys game data. Multiplayer shut down in April 2026.' },
   },

@@ -134,7 +134,7 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-evo li { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid var(--pm-line); }
 .pm-evo li > span:first-child { width: 100px; }
 .pm-evo a { display: inline-flex; align-items: center; gap: 8px; font-weight: 650; }
-.pm-attacks td { white-space: normal; }
+.pm-attacks td { white-space: nowrap; vertical-align: top; }
 .pm-effects { margin: 0; padding-left: 1.1em; }
 .pm-effects li { margin: 1px 0; }
 .pm-prevnext { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
@@ -237,3 +237,53 @@ body { font-feature-settings: 'tnum' 1; }
 /* Campaign / Multiplayer switch in the Morty list's filter bar */
 .pm-mode-switch.pm-mode-inline { margin: 0; min-width: 230px; }
 .pm-spawncell { white-space: nowrap; }
+
+/* Attacks table: one line per action, lined up across the columns */
+.pm-attacks .pm-act { display: flex; align-items: center; gap: 4px; min-height: 28px; }
+.pm-attacks .pm-act .pm-emote { margin: 0; vertical-align: 0; height: 1.25em; }
+.pm-attack-row { cursor: pointer; }
+.pm-attack-row td { padding-top: 6px; padding-bottom: 6px; }
+.pm-attack-row td.pm-num, .pm-attack-name { line-height: 28px; }
+.pm-attack-name button { all: unset; cursor: pointer; font-weight: 650; color: var(--pm-ink); }
+.pm-attack-name button:focus-visible { outline: 2px solid var(--vp-c-brand-2); outline-offset: 2px; }
+.pm-attack-row.open { background: var(--vp-c-brand-soft) !important; }
+.pm-attack-detail td { white-space: normal; padding: 12px 16px 16px; background: var(--pm-soft); }
+.pm-attack-desc { margin: 0 0 12px; max-width: 46em; }
+.pm-attack-nodesc { margin: 0 0 12px; font-size: 0.85rem; }
+.pm-attack-db { padding: 6px 14px; font-size: 0.92rem; }
+.pm-attack-db.is-disabled { opacity: 0.55; cursor: not-allowed; }
+.pm-marker { font-size: 0.9em; }
+
+/* Tap or hover explanations (InfoTip.vue) */
+.pm-tip { display: inline-flex; }
+.pm-tip-btn { all: unset; cursor: help; display: inline-flex; align-items: center; }
+.pm-tip-btn:focus-visible { outline: 2px solid var(--vp-c-brand-2); outline-offset: 2px; border-radius: 3px; }
+.pm-tip-word { text-decoration: underline dotted; text-underline-offset: 3px; }
+.pm-tip-box { position: fixed; z-index: 100; padding: 8px 10px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); color: var(--pm-ink); font-size: 0.85rem; line-height: 1.4; white-space: normal; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15); }
+.pm-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Emotes next to text (rarity, types, stats, badges, XP, dimensions) */
+.pm-with-emote { display: inline-flex; align-items: center; gap: 4px; }
+dd.pm-with-emote, td.pm-with-emote { display: flex; }
+.pm-with-emote .pm-emote, .pm-chip .pm-emote, .pm-rarity .pm-emote, .pm-fx .pm-emote { margin: 0 4px 0 0; vertical-align: -0.25em; height: 1.2em; }
+.pm-rarity.has-emote::before { display: none; }
+.pm-spawns td.pm-with-emote { display: table-cell; }
+.pm-spawns td.pm-with-emote .pm-emote { margin-right: 4px; }
+
+/* Icon next to the Morty's name */
+.pm-morty-title { display: flex; align-items: center; gap: 10px; }
+.pm-name-icon { flex: none; }
+
+/* Pictures that can show Shiny / Pulsing (FxImage.vue) */
+.pm-fx-img { position: relative; display: inline-block; flex: none; }
+.pm-fx-img img, .pm-fx-canvas { pointer-events: none; }
+.pm-fx-fit { width: 100%; height: 100%; object-fit: contain; }
+.pm-fx-crop { position: absolute; max-width: none; }
+.pm-fx-canvas { position: absolute; max-width: none; }
+
+/* Front / back flip and walking animations */
+.pm-sprite-flip { all: unset; position: relative; display: block; cursor: pointer; border-radius: 8px; }
+.pm-sprite-flip:focus-visible { outline: 2px solid var(--vp-c-brand-2); outline-offset: 4px; }
+.pm-flip-hint { margin: 6px 0 0; font-size: 0.8rem; text-align: center; }
+.pm-walks { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
+.pm-walk { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); overflow: hidden; }

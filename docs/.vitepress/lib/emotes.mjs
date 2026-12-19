@@ -56,3 +56,18 @@ export function emotePath(name, files = readEmotes()) {
   const file = files.get(String(name).toLowerCase())
   return file ? `/assets/emotes/${encodeURIComponent(file)}` : null
 }
+
+// Finds a Morty's icon emote. The usual name is the 3-digit number plus the English name, with a final
+// " Morty" dropped and spaces removed (e.g. 001Morty). Icon files sometimes keep punctuation
+// (323MortyJr..png, 366Beth'sPet.png), so names are compared ignoring punctuation and capitals, and as a
+// last resort any single emote whose name starts with the Morty's 3-digit number is used.
+const alnum = (s) => s.toLowerCase().replace(/[^a-z0-9]/g, '')
+export function findIcon(wanted, files = readEmotes()) {
+  const exact = emotePath(wanted, files)
+  if (exact) return exact
+  const want = alnum(wanted)
+  for (const [name, file] of files) if (alnum(name) === want) return `/assets/emotes/${encodeURIComponent(file)}`
+  const num = wanted.slice(0, 3)
+  const byNumber = [...files].filter(([name]) => name.startsWith(num) && !/\d/.test(name[3] || ''))
+  return byNumber.length === 1 ? `/assets/emotes/${encodeURIComponent(byNumber[0][1])}` : null
+}

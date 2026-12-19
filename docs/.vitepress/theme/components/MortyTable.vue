@@ -3,6 +3,10 @@ import { ref, computed, onMounted, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortyImg from './MortyImg.vue'
+import TypeChip from './TypeChip.vue'
+import RarityTag from './RarityTag.vue'
+import Emote from './Emote.vue'
+import { dimensionEmote } from '../lib/emoteNames.js'
 import { useGameMode, restoreGameMode } from '../lib/gameMode.js'
 
 const TYPES = ['Normal', 'Rock', 'Paper', 'Scissors']
@@ -106,8 +110,8 @@ function reset() { q.value = ''; type.value = ''; rarity.value = '' }
                 <span>{{ m.name }}</span>
               </a>
             </td>
-            <td><span class="pm-chip" :class="`t-${m.type}`">{{ m.type }}</span></td>
-            <td><span class="pm-rarity" :class="`r-${m.rarity}`">{{ m.rarity }}</span></td>
+            <td><TypeChip :type="m.type" /></td>
+            <td><RarityTag :rarity="m.rarity" /></td>
             <td class="pm-num">{{ m.hp }}</td>
             <td class="pm-num">{{ m.atk }}</td>
             <td class="pm-num">{{ m.def }}</td>
@@ -125,7 +129,7 @@ function reset() { q.value = ''; type.value = ''; rarity.value = '' }
                 <template v-else-if="m.spawn.chance == null">Unknown</template>
                 <template v-else>
                   <strong>{{ m.spawn.chance.toFixed(2) }}%</strong>
-                  <span class="pm-muted"> {{ m.spawn.dimension }}<template v-if="m.spawn.more"> +{{ m.spawn.more }} more</template></span>
+                  <Emote :name="dimensionEmote(m.spawn.dimension)" /><span class="pm-muted"> {{ m.spawn.dimension }}<template v-if="m.spawn.more"> +{{ m.spawn.more }} more</template></span>
                 </template>
               </td>
             </template>

@@ -1,10 +1,16 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useData, withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortyImg from './MortyImg.vue'
 import MortySearch from './MortySearch.vue'
 import MortySprite from './MortySprite.vue'
+import InfoTip from './InfoTip.vue'
+import FxImage from './FxImage.vue'
+import Emote from './Emote.vue'
+import TypeChip from './TypeChip.vue'
+import RarityTag from './RarityTag.vue'
+import { typeEmote, dimensionEmote, STAT_EMOTES } from '../lib/emoteNames.js'
 import { useGameMode, restoreGameMode } from '../lib/gameMode.js'
 
 // "params" holds everything about this one Morty (see docs/mortys/[id].paths.js)
@@ -33,6 +39,14 @@ const stats = computed(() => [
   { key: 'spd', label: 'Speed', value: p.value.spd },
 ])
 const pad = (n) => String(n).padStart(3, '0')
+
+// Attacks: which row's description box is open (one at a time), closed again on the next Morty
+const openAttack = ref(null)
+const toggleAttack = (a) => { openAttack.value = openAttack.value === a.id + a.level ? null : a.id + a.level }
+watch(() => p.value.slug, () => { openAttack.value = null })
+// Explanations for mortyBot.py's markers, shown on tap or hover
+const GO_TIP = 'Keeps going: the move carries on to its next action even if this one misses.'
+const STOP_TIP = 'Stops if it misses: when this action misses, the rest of the move does not happen.'
 const evolveText = computed(() => {
   if (!p.value.evolvesInto) return 'Does not evolve'
   return p.value.multiplayer.evolveCount ?? 'Unknown'
@@ -62,10 +76,14 @@ const notesLink = computed(() => {
     <div class="pm-morty">
       <header class="pm-morty-head">
         <p class="pm-muted pm-detail-num">#{{ pad(p.number) }}</p>
-        <h1>{{ p.name }}</h1>
+        <h1 class="pm-morty-title">
+          <!-- The Morty's icon emote; Shiny and Pulsing apply to it too -->
+          <FxImage v-if="p.icon" :src="p.icon" :size="44" class="pm-name-icon" />
+          <span>{{ p.name }}</span>
+        </h1>
         <p class="pm-badges">
-          <span class="pm-chip" :class="`t-${p.type}`">{{ p.type }}</span>
-          <span class="pm-rarity" :class="`r-${p.rarity}`">{{ p.rarity }}</span>
+          <TypeChip :type="p.type" />
+          <RarityTag :rarity="p.rarity" />
         </p>
         <p v-if="p.description" class="pm-desc">{{ p.description }}</p>
         <p v-if="p.characteristic" class="pm-muted">Characteristics: {{ p.characteristic }}</p>
@@ -73,7 +91,7 @@ const notesLink = computed(() => {
 
       <aside class="pm-side" aria-label="Morty info and base stats">
         <section class="pm-card pm-sprite-panel" :class="`panel-${p.type}`">
-          <MortySprite :image="p.image" :image-box="p.imageBox" :number="p.number" :name="p.name" :size="240" />
+          <MortySprite :image="p.image" :image-box="p.imageBox" :back="p.back" :back-box="p.backBox" :walk="p.walk" :number="p.number" :name="p.name" :size="240" />
         </section>
 
         <section class="pm-card pm-mode-card">
@@ -85,25 +103,25 @@ const notesLink = computed(() => {
           <dl v-if="!isMp" class="pm-dl">
             <!-- A badge requirement of -1 or blank in MortyInfo.json means the Morty never spawns -->
             <template v-if="p.campaign.spawns">
-              <dt>Badge requirement</dt><dd>{{ p.campaign.badges }}</dd>
+              <dt>Badge requirement</dt><dd class="pm-with-emote"><Emote name="badge" />{{ p.campaign.badges }}</dd>
             </template>
             <template v-else>
               <dt>Does spawn</dt><dd>No</dd>
             </template>
-            <dt>Base XP</dt><dd>{{ p.campaign.xp ?? 'Unknown' }}</dd>
+            <dt>Base XP</dt><dd class="pm-with-emote"><Emote name="xp" />{{ p.campaign.xp ?? 'Unknown' }}</dd>
           </dl>
 
           <template v-else>
             <dl class="pm-dl">
-              <dt>Number to evolve</dt><dd>{{ evolveText }}</dd>
-              <dt>Base XP</dt><dd>{{ p.multiplayer.xp ?? 'Unknown' }}</dd>
+              <dt>Number to evolve</dt><dd class="pm-with-emote"><Emote name="evolve" />{{ evolveText }}</dd>
+              <dt>Base XP</dt><dd class="pm-with-emote"><Emote name="xp" />{{ p.multiplayer.xp ?? 'Unknown' }}</dd>
             </dl>
             <h3 class="pm-side-h3">Where it spawns</h3>
             <table v-if="p.multiplayer.spawns.length" class="pm-spawns">
               <thead><tr><th>Dimension</th><th>Spawn chance</th></tr></thead>
               <tbody>
                 <tr v-for="s in p.multiplayer.spawns" :key="s.world">
-                  <td>{{ s.dimension }}</td>
+                  <td class="pm-with-emote"><Emote :name="dimensionEmote(s.dimension)" />{{ s.dimension }}</td>
                   <td class="pm-num">{{ s.chance ?? 'Unknown' }}</td>
                 </tr>
               </tbody>
@@ -117,8 +135,8 @@ const notesLink = computed(() => {
           <h2>Information</h2>
           <dl class="pm-dl">
             <dt>Number</dt><dd>{{ p.number }}</dd>
-            <dt>Rarity</dt><dd>{{ p.rarity }}</dd>
-            <dt>Type</dt><dd>{{ p.type }}</dd>
+            <dt>Rarity</dt><dd><RarityTag :rarity="p.rarity" /></dd>
+            <dt>Type</dt><dd class="pm-with-emote"><Emote :name="typeEmote(p.type)" />{{ p.type }}</dd>
             <dt>Gender</dt>
             <dd class="pm-gender">
               <img v-if="p.genderIcon" class="pm-emote" :src="withBase(p.genderIcon)" alt="" />
@@ -136,7 +154,7 @@ const notesLink = computed(() => {
           <h2>Base stats</h2>
           <ul class="pm-stats">
             <li v-for="s in stats" :key="s.label">
-              <span>{{ s.label }}</span>
+              <span class="pm-with-emote"><Emote :name="STAT_EMOTES[s.key]" />{{ s.label }}</span>
               <strong>{{ s.value }}</strong>
               <span class="pm-bar" aria-hidden="true" :title="`Lowest ${ranges[s.key].min}, highest ${ranges[s.key].max}`"><span :style="{ width: fill(s.key, s.value) + '%' }"></span></span>
             </li>
@@ -154,22 +172,45 @@ const notesLink = computed(() => {
           <div class="pm-table-wrap">
             <table class="pm-table pm-attacks">
               <thead>
-                <tr><th>Level</th><th>Attack</th><th>Type</th><th>Effect</th><th>Accuracy</th><th>AP</th></tr>
+                <tr><th>Attack</th><th>Type</th><th>Target</th><th>Power</th><th>Accuracy</th><th class="pm-num">AP</th><th class="pm-num">Level</th></tr>
               </thead>
               <tbody>
-                <tr v-for="a in p.attacks" :key="a.id + a.level">
-                  <td class="pm-num">{{ a.level }}</td>
-                  <td><strong>{{ a.name }}</strong></td>
-                  <td><span class="pm-chip" :class="`t-${a.type}`">{{ a.type }}</span></td>
-                  <td>
-                    <template v-if="a.effects.length === 1">{{ a.effects[0].text }}</template>
-                    <ul v-else class="pm-effects">
-                      <li v-for="(fx, i) in a.effects" :key="i">{{ fx.text }}<span v-if="fx.chance" class="pm-muted"> ({{ fx.chance }})</span></li>
-                    </ul>
-                  </td>
-                  <td class="pm-num">{{ a.accuracy ?? '-' }}</td>
-                  <td class="pm-num">{{ a.pp ?? 'No limit' }}</td>
-                </tr>
+                <template v-for="a in p.attacks" :key="a.id + a.level">
+                  <!-- Tapping anywhere on the row opens the description box under it -->
+                  <tr class="pm-attack-row" :class="{ open: openAttack === a.id + a.level }" @click="toggleAttack(a)">
+                    <td class="pm-attack-name">
+                      <button type="button" :aria-expanded="openAttack === a.id + a.level" :aria-controls="`atk-${a.id}-${a.level}`" @click.stop="toggleAttack(a)">{{ a.name }}</button>
+                    </td>
+                    <!-- One line per action, so a move with several actions keeps them lined up across the columns -->
+                    <td>
+                      <div v-for="(x, i) in a.actions" :key="i" class="pm-act">
+                        <InfoTip v-if="a.actions.length > 1" :text="x.stops ? STOP_TIP : GO_TIP">
+                          <span class="pm-marker" aria-hidden="true">{{ x.stops ? '⏹️' : '▶️' }}</span><span class="pm-sr">{{ x.stops ? 'Stops if it misses' : 'Keeps going' }}</span>
+                        </InfoTip>
+                        <img v-for="ic in x.icons" :key="ic" class="pm-emote" :src="withBase(ic)" alt="" />
+                        <InfoTip v-if="x.tip" :text="x.tip"><span class="pm-tip-word">{{ x.label }}</span></InfoTip>
+                        <span v-else>{{ x.label }}</span>
+                      </div>
+                    </td>
+                    <td><div v-for="(x, i) in a.actions" :key="i" class="pm-act">{{ x.target }}</div></td>
+                    <td>
+                      <div v-for="(x, i) in a.actions" :key="i" class="pm-act">
+                        {{ x.power ?? '-' }}<span v-if="x.heal" class="pm-muted">, heals {{ x.heal }}</span>
+                      </div>
+                    </td>
+                    <td><div v-for="(x, i) in a.actions" :key="i" class="pm-act">{{ x.accuracy }}</div></td>
+                    <td class="pm-num">{{ a.pp ?? 'No limit' }}</td>
+                    <td class="pm-num">{{ a.level }}</td>
+                  </tr>
+                  <tr v-if="openAttack === a.id + a.level" :id="`atk-${a.id}-${a.level}`" class="pm-attack-detail">
+                    <td colspan="7">
+                      <p v-if="a.description" class="pm-attack-desc">{{ a.description }}</p>
+                      <p v-else class="pm-muted pm-attack-nodesc">This attack has no description in the game files.</p>
+                      <a v-if="theme.attackPages" class="pm-btn pm-attack-db" :href="withBase(`/attacks/${a.slug}`)">Open in the attack database</a>
+                      <span v-else class="pm-btn pm-attack-db is-disabled" aria-disabled="true">Attack database (coming soon)</span>
+                    </td>
+                  </tr>
+                </template>
               </tbody>
             </table>
           </div>

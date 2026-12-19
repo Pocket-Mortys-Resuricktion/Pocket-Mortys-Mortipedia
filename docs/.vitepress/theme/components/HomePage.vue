@@ -4,6 +4,8 @@ import { useRouter, withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortySearch from './MortySearch.vue'
 import MortyImg from './MortyImg.vue'
+import TypeChip from './TypeChip.vue'
+import RarityTag from './RarityTag.vue'
 
 const router = useRouter()
 const picks = ref(mortys.slice(0, 8))
@@ -53,7 +55,7 @@ onMounted(shuffle)
         <h2>Browse by type</h2>
         <ul class="pm-linklist">
           <li v-for="x in types" :key="x.t">
-            <a :href="withBase(`/mortys/?type=${x.t}`)"><span class="pm-chip" :class="`t-${x.t}`">{{ x.t }}</span></a>
+            <a :href="withBase(`/mortys/?type=${x.t}`)"><TypeChip :type="x.t" /></a>
             <span class="pm-muted">{{ x.n }} Mortys</span>
           </li>
         </ul>
@@ -62,7 +64,7 @@ onMounted(shuffle)
         <h2>Browse by rarity</h2>
         <ul class="pm-linklist">
           <li v-for="x in rarities" :key="x.r">
-            <a :href="withBase(`/mortys/?rarity=${x.r}`)"><span class="pm-rarity" :class="`r-${x.r}`">{{ x.r }}</span></a>
+            <a :href="withBase(`/mortys/?rarity=${x.r}`)"><RarityTag :rarity="x.r" /></a>
             <span class="pm-muted">{{ x.n }} Mortys</span>
           </li>
         </ul>
