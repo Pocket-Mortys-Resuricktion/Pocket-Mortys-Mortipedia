@@ -226,9 +226,20 @@ export async function loadMortys() {
   return list
 }
 
+// The Morty's highest multiplayer spawn chance, for sorting the Morty list.
+// { chance: number or null (null = never measured), dimension } or null when it never spawns in the wild.
+const bestSpawn = (m) => {
+  const list = m.multiplayer.spawns
+  if (!list.length) return null
+  if (list.every((s) => s.chance == null)) return { chance: null, dimension: null }
+  const top = list.filter((s) => s.chance != null).reduce((a, b) => (parseFloat(b.chance) > parseFloat(a.chance) ? b : a))
+  return { chance: parseFloat(top.chance), dimension: top.dimension, more: list.length - 1 }
+}
+
 // Smaller version for the big table and the search boxes
 export const toRow = (m) => ({
   number: m.number, slug: m.slug, name: m.name, type: m.type, rarity: m.rarity,
   xp: m.xp, hp: m.hp, atk: m.atk, def: m.def, spd: m.spd, total: m.total,
   evolveCount: m.evolveCount, badges: m.badges, image: m.image, imageBox: m.imageBox, icon: m.icon,
+  mpXp: m.multiplayer.xp, spawn: bestSpawn(m),
 })

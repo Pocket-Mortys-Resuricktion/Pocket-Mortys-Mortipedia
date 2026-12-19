@@ -15,12 +15,22 @@ const mode = useGameMode()
 onMounted(restoreGameMode)
 const isMp = computed(() => mode.value === 'multiplayer')
 
-const maxStat = Math.max(...mortys.flatMap((m) => [m.hp, m.atk, m.def, m.spd]))
+// Each bar runs from the lowest to the highest value any Morty has for THAT stat:
+// the weakest Morty's bar is empty, the strongest is full, halfway between is half full.
+const range = (key) => {
+  const vals = mortys.map((m) => m[key]).filter((v) => v != null)
+  return { min: Math.min(...vals), max: Math.max(...vals) }
+}
+const ranges = { hp: range('hp'), atk: range('atk'), def: range('def'), spd: range('spd') }
+const fill = (key, value) => {
+  const { min, max } = ranges[key]
+  return max > min ? Math.min(100, Math.max(0, ((value - min) / (max - min)) * 100)) : 100
+}
 const stats = computed(() => [
-  { label: 'HP', value: p.value.hp },
-  { label: 'Attack', value: p.value.atk },
-  { label: 'Defense', value: p.value.def },
-  { label: 'Speed', value: p.value.spd },
+  { key: 'hp', label: 'HP', value: p.value.hp },
+  { key: 'atk', label: 'Attack', value: p.value.atk },
+  { key: 'def', label: 'Defense', value: p.value.def },
+  { key: 'spd', label: 'Speed', value: p.value.spd },
 ])
 const pad = (n) => String(n).padStart(3, '0')
 const evolveText = computed(() => {
@@ -128,7 +138,7 @@ const notesLink = computed(() => {
             <li v-for="s in stats" :key="s.label">
               <span>{{ s.label }}</span>
               <strong>{{ s.value }}</strong>
-              <span class="pm-bar" aria-hidden="true"><span :style="{ width: (s.value / maxStat) * 100 + '%' }"></span></span>
+              <span class="pm-bar" aria-hidden="true" :title="`Lowest ${ranges[s.key].min}, highest ${ranges[s.key].max}`"><span :style="{ width: fill(s.key, s.value) + '%' }"></span></span>
             </li>
             <li class="pm-stats-total"><span>Total</span><strong>{{ p.total }}</strong></li>
           </ul>

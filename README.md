@@ -26,6 +26,10 @@ Each Morty page has a Campaign / Multiplayer switch under the picture. It starts
 - **Campaign:** the badge requirement (how many badges you need before the Morty can spawn), or "Does spawn: No" when `MortyInfo.json` has -1 or blank, and the campaign Base XP from `MortyInfo.json`.
 - **Multiplayer:** the dimensions it spawned in with each spawn chance (from `AllSpawnsMP.txt`), how many are needed to evolve, and the multiplayer Base XP (the Base XP column of `MortyXPsMP.txt`). The "Needs" numbers in the evolution chain also only show in this mode.
 
+The All Mortys list has the same switch. Campaign adds the campaign Base XP and Badges columns; Multiplayer adds multiplayer Base XP, To evolve and Spawn chance. Spawn chance shows each Morty's highest chance and the dimension it's from, so sorting the column lists the most and least common Mortys (click the heading again to flip the order). Mortys that never spawn, or whose rate was never measured, always sort last.
+
+The bars next to base stats run from the lowest to the highest value any Morty has for that stat, so the weakest Morty has an empty bar and the strongest a full one.
+
 World numbers in `AllSpawnsMP.txt` map to dimension names in `docs/.vitepress/lib/gamedata.mjs` (`WORLDS`): 1 Mortyland, 2 Plumbubo Prime 51b, 3 Mortopia, 4 GF Mortanic, 5 Anime Dimension, 6 Anatomy Park, 7 Froopyland.
 
 ## Run it on your computer

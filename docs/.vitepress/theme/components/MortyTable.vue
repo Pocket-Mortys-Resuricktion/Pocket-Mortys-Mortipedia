@@ -1,8 +1,9 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortyImg from './MortyImg.vue'
+import { useGameMode, restoreGameMode } from '../lib/gameMode.js'
 
 const TYPES = ['Normal', 'Rock', 'Paper', 'Scissors']
 const RARITIES = ['Common', 'Rare', 'Epic', 'Exotic']
@@ -15,18 +16,28 @@ const sortKey = ref('number')
 const sortDir = ref(1)
 
 // Lets other pages link to a pre-filtered table, e.g. /mortys/?type=Rock
+// Same Campaign / Multiplayer switch as the Morty pages, sharing the remembered choice
+const mode = useGameMode()
+const isMp = computed(() => mode.value === 'multiplayer')
+
 onMounted(() => {
+  restoreGameMode()
   const p = new URLSearchParams(location.search)
   if (TYPES.includes(p.get('type'))) type.value = p.get('type')
   if (RARITIES.includes(p.get('rarity'))) rarity.value = p.get('rarity')
 })
 
-const columns = [
+const baseColumns = [
   { k: 'number', label: '#' }, { k: 'name', label: 'Morty' }, { k: 'type', label: 'Type' },
   { k: 'rarity', label: 'Rarity' }, { k: 'hp', label: 'HP' }, { k: 'atk', label: 'ATK' },
   { k: 'def', label: 'DEF' }, { k: 'spd', label: 'SPD' }, { k: 'total', label: 'Total' },
-  { k: 'xp', label: 'XP' }, { k: 'evolveCount', label: 'To evolve' }, { k: 'badges', label: 'Badges' },
 ]
+// Nothing appears in both modes, like on the Morty pages
+const campaignColumns = [{ k: 'xp', label: 'Base XP' }, { k: 'badges', label: 'Badges' }]
+const mpColumns = [{ k: 'mpXp', label: 'Base XP' }, { k: 'evolveCount', label: 'To evolve' }, { k: 'spawn', label: 'Spawn chance' }]
+const columns = computed(() => [...baseColumns, ...(isMp.value ? mpColumns : campaignColumns)])
+// If the sorted column disappears when switching modes, go back to sorting by number
+watch(columns, (cols) => { if (!cols.some((c) => c.k === sortKey.value)) { sortKey.value = 'number'; sortDir.value = 1 } })
 
 const rows = computed(() => {
   const s = q.value.trim().toLowerCase().replace(/^#/, '')
@@ -35,7 +46,8 @@ const rows = computed(() => {
     (!rarity.value || m.rarity === rarity.value) &&
     (!s || m.name.toLowerCase().includes(s) || String(m.number).startsWith(s)))
   const k = sortKey.value, d = sortDir.value
-  const val = (m) => (k === 'rarity' ? rank[m.rarity] : m[k])
+  // Spawn chance sorts by the Morty's highest chance; never measured or never spawns go last
+  const val = (m) => (k === 'rarity' ? rank[m.rarity] : k === 'spawn' ? m.spawn?.chance ?? null : m[k])
   return list.sort((a, b) => {
     const x = val(a), y = val(b)
     if (x == null && y == null) return a.number - b.number
@@ -67,6 +79,10 @@ function reset() { q.value = ''; type.value = ''; rarity.value = '' }
         <option value="">Any rarity</option>
         <option v-for="r in RARITIES" :key="r">{{ r }}</option>
       </select>
+      <div class="pm-mode-switch pm-mode-inline" role="group" aria-label="Game mode">
+        <button type="button" :aria-pressed="!isMp" @click="mode = 'campaign'">Campaign</button>
+        <button type="button" :aria-pressed="isMp" @click="mode = 'multiplayer'">Multiplayer</button>
+      </div>
       <span class="pm-muted pm-count">{{ rows.length }} of {{ mortys.length }}</span>
     </div>
 
@@ -97,9 +113,22 @@ function reset() { q.value = ''; type.value = ''; rarity.value = '' }
             <td class="pm-num">{{ m.def }}</td>
             <td class="pm-num">{{ m.spd }}</td>
             <td class="pm-num"><strong>{{ m.total }}</strong></td>
-            <td class="pm-num">{{ m.xp }}</td>
-            <td class="pm-num">{{ m.evolveCount ?? '-' }}</td>
-            <td class="pm-num">{{ m.badges ?? 'N/A' }}</td>
+            <template v-if="!isMp">
+              <td class="pm-num">{{ m.xp }}</td>
+              <td class="pm-num" :title="m.badges == null ? 'Does not spawn in campaign' : undefined">{{ m.badges ?? 'N/A' }}</td>
+            </template>
+            <template v-else>
+              <td class="pm-num">{{ m.mpXp ?? '-' }}</td>
+              <td class="pm-num">{{ m.evolveCount ?? '-' }}</td>
+              <td class="pm-spawncell">
+                <template v-if="!m.spawn"><span class="pm-muted">Does not spawn</span></template>
+                <template v-else-if="m.spawn.chance == null">Unknown</template>
+                <template v-else>
+                  <strong>{{ m.spawn.chance.toFixed(2) }}%</strong>
+                  <span class="pm-muted"> {{ m.spawn.dimension }}<template v-if="m.spawn.more"> +{{ m.spawn.more }} more</template></span>
+                </template>
+              </td>
+            </template>
           </tr>
         </tbody>
       </table>
