@@ -1,0 +1,35 @@
+import { defineConfig } from 'vitepress'
+
+// On GitHub the Action fills this in automatically. Locally it uses the placeholder.
+const repo = process.env.GITHUB_REPOSITORY || 'YOUR-NAME/pm-wiki'
+const branch = 'main'
+
+export default defineConfig({
+  title: 'Pocket Mortys Wiki',
+  titleTemplate: ':title | Pocket Mortys Wiki',
+  description: 'Stats, attacks and evolutions for every Morty, read straight from the game files.',
+  // A project site lives at /repo-name/, so the deploy Action sets BASE. Locally it is just "/".
+  base: process.env.BASE || '/',
+  cleanUrls: true,
+  appearance: true,
+
+  themeConfig: {
+    repo,
+    branch,
+    // The top-bar dropdown menus. Add new sections here when new pages exist.
+    nav: [
+      {
+        text: 'Database',
+        items: [{ text: 'Mortys', link: '/mortys/' }],
+      },
+    ],
+    socialLinks: [{ icon: 'github', link: `https://github.com/${repo}` }],
+  },
+
+  // Gives every generated Morty page its own browser-tab title.
+  transformPageData(pageData) {
+    if (pageData.params?.name) {
+      pageData.title = `#${String(pageData.params.number).padStart(3, '0')} ${pageData.params.name}`
+    }
+  },
+})
