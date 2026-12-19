@@ -13,17 +13,21 @@ export default {
     const all = await loadMortys()
     return all.map((m, i) => {
       const file = path.join(notesDir, `${m.slug}.md`)
-      const hasNotes = fs.existsSync(file)
+      const notesFileExists = fs.existsSync(file)
+      const notes = notesFileExists ? fs.readFileSync(file, 'utf8') : ''
+      const hasNotes = notes.trim() !== '' // an empty notes file shows nothing
       const prev = all[i - 1], next = all[i + 1]
+      const neighbour = (o) => o && { slug: o.slug, name: o.name, number: o.number, icon: o.icon, image: o.image, imageBox: o.imageBox }
       return {
         params: {
           ...m,
           id: m.slug, // must come after ...m, which has the game's own id
           hasNotes,
-          prev: prev && { slug: prev.slug, name: prev.name, number: prev.number },
-          next: next && { slug: next.slug, name: next.name, number: next.number },
+          notesFileExists,
+          prev: neighbour(prev),
+          next: neighbour(next),
         },
-        content: hasNotes ? `## Notes and tips\n\n${fs.readFileSync(file, 'utf8')}` : '',
+        content: hasNotes ? `## Notes and tips\n\n${notes}` : '',
       }
     })
   },

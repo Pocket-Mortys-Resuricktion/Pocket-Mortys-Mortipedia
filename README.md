@@ -23,7 +23,7 @@ Why it works this way: the site never stores a copy of the game data in the page
 
 Each Morty page has a Campaign / Multiplayer switch under the picture. It starts on Campaign, and the browser remembers the last choice for the next page. Nothing appears in both modes:
 
-- **Campaign:** whether the Morty spawns in the wild, how many badges it needs before it can spawn (a badge requirement of -1 or blank in `MortyInfo.json` means it never spawns), and the campaign Base XP from `MortyInfo.json`.
+- **Campaign:** the badge requirement (how many badges you need before the Morty can spawn), or "Does spawn: No" when `MortyInfo.json` has -1 or blank, and the campaign Base XP from `MortyInfo.json`.
 - **Multiplayer:** the dimensions it spawned in with each spawn chance (from `AllSpawnsMP.txt`), how many are needed to evolve, and the multiplayer Base XP (the Base XP column of `MortyXPsMP.txt`). The "Needs" numbers in the evolution chain also only show in this mode.
 
 World numbers in `AllSpawnsMP.txt` map to dimension names in `docs/.vitepress/lib/gamedata.mjs` (`WORLDS`): 1 Mortyland, 2 Plumbubo Prime 51b, 3 Mortopia, 4 GF Mortanic, 5 Anime Dimension, 6 Anatomy Park, 7 Froopyland.
@@ -47,7 +47,7 @@ Run `npm run check-images`. It lists every Morty that has no image, every image 
 
 ## Add notes to a Morty
 
-Create `notes/mortys/<page-name>.md`. The page name is the end of the Morty's address, for example `https://yoursite/mortys/051-stray-cat-morty` uses `051-stray-cat-morty.md`. Everything in the file appears under "Notes and tips". Every Morty page also has an "Add notes" link that opens GitHub's editor for exactly this file.
+Create `notes/mortys/<page-name>.md`. Notes show near the top of the Morty page, above Attacks; an empty notes file shows nothing. The page name is the end of the Morty's address, for example `https://yoursite/mortys/051-stray-cat-morty` uses `051-stray-cat-morty.md`. Everything in the file appears under "Notes and tips". Every Morty page also has an "Add notes" link that opens GitHub's editor for exactly this file.
 
 ## Emotes
 

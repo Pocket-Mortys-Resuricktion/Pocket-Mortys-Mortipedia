@@ -137,13 +137,13 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-attacks td { white-space: normal; }
 .pm-effects { margin: 0; padding-left: 1.1em; }
 .pm-effects li { margin: 1px 0; }
-.pm-prevnext { display: flex; justify-content: space-between; gap: 16px; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--pm-line); flex-wrap: wrap; }
+.pm-prevnext { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .pm-editnotes { margin-top: 28px; }
 @media (prefers-reduced-motion: no-preference) { .pm-pick, .pm-btn { transition: border-color 0.15s; } }
 
 /* Sprite with Pulsing / Shiny toggles */
 .pm-sprite { flex: none; }
-.pm-fx-toggles { display: flex; gap: 8px; margin-bottom: 10px; }
+.pm-fx-toggles { display: flex; gap: 8px; margin-bottom: 10px; position: relative; z-index: 2; } /* stays clickable above a big picture */
 .pm-fx { padding: 5px 14px; border: 1px solid var(--pm-line); border-radius: 999px; background: var(--pm-card); color: var(--pm-ink); font: inherit; font-weight: 600; cursor: pointer; }
 .pm-fx:hover:not(:disabled) { border-color: var(--vp-c-brand-1); }
 .pm-fx[aria-pressed='true'] { background: var(--vp-c-brand-1); border-color: var(--vp-c-brand-1); color: #fff; }
@@ -222,5 +222,14 @@ body { font-feature-settings: 'tnum' 1; }
 
 /* Pictures shown with their empty edges cropped off (the files are not changed; see lib/crop.js) */
 .pm-crop { position: relative; display: inline-block; overflow: hidden; vertical-align: middle; }
-.pm-crop img, .pm-crop-img { position: absolute; max-width: none; border-radius: 0; }
+.pm-crop img, .pm-crop-img { position: absolute; max-width: none; border-radius: 0; pointer-events: none; } /* the see-through edges must not cover buttons */
 .pm-sprite-panel { overflow: hidden; } /* clips the see-through parts of a cropped picture that stick out */
+
+/* Previous / Next Morty buttons */
+.pm-wrap .pm-navbtn { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; min-width: 0; max-width: 100%; border: 1px solid var(--pm-line); border-radius: 10px; background: var(--pm-card); color: var(--pm-ink); }
+.pm-wrap .pm-navbtn:hover { border-color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft); }
+.pm-navbtn-next { margin-left: auto; text-align: right; }
+.pm-navbtn-text { display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
+.pm-navbtn-text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pm-navbtn-text .pm-muted { font-size: 0.82rem; }
+.pm-navbtn-arrow { font-size: 1.6rem; line-height: 1; color: var(--pm-muted); }
