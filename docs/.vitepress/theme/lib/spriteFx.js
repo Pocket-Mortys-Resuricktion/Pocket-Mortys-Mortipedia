@@ -21,9 +21,9 @@ const MAX_SIDE = 420                          // sprites are shrunk to this for 
 
 // Overworld shiny sparkles (the game's particle system): one at a time, a new one every 1 s that lives 1 s,
 // no fade. Measured as a share of the sprite's height: it appears 27% up from the feet, up to 30% left or
-// right of the middle, is 28-62% of the height in size, rises 0-6% a second, keeps one random angle, and is
+// right of the middle, is 28-62% of the height in size, rises 10-20% a second (the game measured 0-6%; raised so the rise shows), keeps one random angle, and is
 // tinted somewhere between #FFFCC4 and white.
-const SPARK = { every: 1, life: 1, x: 50, spreadX: 30, y: 27, sizeMin: 28, sizeMax: 62, speedMax: 6 }
+const SPARK = { every: 1, life: 1, x: 50, spreadX: 30, y: 27, sizeMin: 28, sizeMax: 62, speedMin: 10, speedMax: 20 }
 // Seeded random per (seed, sparkle number, channel), so each sparkle keeps its own size and angle
 function rnd(seed, i, c) {
   let x = (Math.imul(seed * 7919 + 17, 0x9e3779b1) ^ Math.imul(i + 1, 0x85ebca6b) ^ Math.imul(c + 3, 0xc2b2ae35)) >>> 0
@@ -144,7 +144,7 @@ export class SpriteFx {
     if (age < 0 || age >= SPARK.life) return
     const u = h / 100
     const size = (SPARK.sizeMin + (SPARK.sizeMax - SPARK.sizeMin) * rnd(seed, idx, 0)) * u
-    const speed = SPARK.speedMax * rnd(seed, idx, 1) * u
+    const speed = (SPARK.speedMin + (SPARK.speedMax - SPARK.speedMin) * rnd(seed, idx, 1)) * u
     const cx = pad + (SPARK.x / 100) * w + (rnd(seed, idx, 2) * 2 - 1) * SPARK.spreadX * u
     const cy = pad + h - (SPARK.y / 100) * h - speed * age
     const rot = rnd(seed, idx, 4) * 2 * Math.PI

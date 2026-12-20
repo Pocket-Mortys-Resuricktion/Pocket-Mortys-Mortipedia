@@ -44,6 +44,42 @@ const pad = (n) => String(n).padStart(3, '0')
 const openAttack = ref(null)
 const toggleAttack = (a) => { openAttack.value = openAttack.value === a.id + a.level ? null : a.id + a.level }
 watch(() => p.value.slug, () => { openAttack.value = null })
+// Sorting the attacks table. Default: lowest unlock level first. A move with several actions is
+// sorted by its first action; "-" and "No limit" go last whichever way the column is sorted.
+const ATTACK_COLS = [
+  { k: 'name', label: 'Attack' }, { k: 'type', label: 'Type' }, { k: 'target', label: 'Target' },
+  { k: 'power', label: 'Power' }, { k: 'accuracy', label: 'Accuracy' },
+  { k: 'pp', label: 'AP', num: true }, { k: 'level', label: 'Level', num: true },
+]
+const attackSort = ref({ key: 'level', dir: 1 })
+const attackValue = (a, k) => {
+  const x = a.actions[0] || {}
+  switch (k) {
+    case 'name': return a.name
+    case 'type': return x.label ?? null
+    case 'target': return x.target ?? null
+    case 'power': return x.power != null ? parseFloat(x.power) : null
+    case 'accuracy': return x.accuracy != null ? parseFloat(x.accuracy) : null
+    case 'pp': return a.pp
+    default: return a.level
+  }
+}
+const sortedAttacks = computed(() => {
+  const { key, dir } = attackSort.value
+  return [...p.value.attacks].sort((a, b) => {
+    const x = attackValue(a, key), y = attackValue(b, key)
+    if (x == null || y == null) return x == null && y == null ? a.level - b.level : x == null ? 1 : -1
+    const c = typeof x === 'string' ? x.localeCompare(y) : x - y
+    return c * dir || a.level - b.level || a.name.localeCompare(b.name)
+  })
+})
+function sortAttacks(k) {
+  const cur = attackSort.value
+  attackSort.value = cur.key === k ? { key: k, dir: -cur.dir } : { key: k, dir: 1 }
+}
+const attackAriaSort = (k) => (attackSort.value.key === k ? (attackSort.value.dir === 1 ? 'ascending' : 'descending') : 'none')
+watch(() => p.value.slug, () => { attackSort.value = { key: 'level', dir: 1 } })
+
 // Explanations for mortyBot.py's markers, shown on tap or hover
 const GO_TIP = 'Keeps going: the move carries on to its next action even if this one misses.'
 const STOP_TIP = 'Stops if it misses: when this action misses, the rest of the move does not happen.'
@@ -71,8 +107,8 @@ const notesLink = computed(() => {
       <MortySearch placeholder="Jump to another Morty" />
     </div>
 
-    <!-- Wide screens: sidebar on the left, page on the right. Phones: one column, in the order
-         heading, sidebar, page (set with grid-template-areas in style.css). -->
+    <!-- Wide screens: sidebar on the left, then the heading with Information to its right, then the page.
+         Phones: one column, in the order heading, sidebar, Information, page (grid-template-areas in style.css). -->
     <div class="pm-morty">
       <header class="pm-morty-head">
         <p class="pm-muted pm-detail-num">#{{ pad(p.number) }}</p>
@@ -88,6 +124,26 @@ const notesLink = computed(() => {
         <p v-if="p.description" class="pm-desc">{{ p.description }}</p>
         <p v-if="p.characteristic" class="pm-muted">Characteristics: {{ p.characteristic }}</p>
       </header>
+
+      <!-- Information sits to the right of the description on wide screens -->
+      <section class="pm-card pm-info-card">
+        <h2>Information</h2>
+        <dl class="pm-dl">
+          <dt>Number</dt><dd>{{ p.number }}</dd>
+          <dt>Rarity</dt><dd><RarityTag :rarity="p.rarity" /></dd>
+          <dt>Type</dt><dd class="pm-with-emote"><Emote :name="typeEmote(p.type)" />{{ p.type }}</dd>
+          <dt>Gender</dt>
+          <dd class="pm-gender">
+            <img v-if="p.genderIcon" class="pm-emote" :src="withBase(p.genderIcon)" alt="" />
+            {{ p.gender }}
+          </dd>
+          <dt>Height</dt><dd>{{ p.height }}</dd>
+          <dt>Weight</dt><dd>{{ p.weight }}</dd>
+          <template v-if="p.chain.length > 1">
+            <dt>Evolution tier</dt><dd>{{ p.tier }}</dd>
+          </template>
+        </dl>
+      </section>
 
       <aside class="pm-side" aria-label="Morty info and base stats">
         <section class="pm-card pm-sprite-panel" :class="`panel-${p.type}`">
@@ -139,24 +195,6 @@ const notesLink = computed(() => {
           </template>
         </section>
 
-        <section class="pm-card">
-          <h2>Information</h2>
-          <dl class="pm-dl">
-            <dt>Number</dt><dd>{{ p.number }}</dd>
-            <dt>Rarity</dt><dd><RarityTag :rarity="p.rarity" /></dd>
-            <dt>Type</dt><dd class="pm-with-emote"><Emote :name="typeEmote(p.type)" />{{ p.type }}</dd>
-            <dt>Gender</dt>
-            <dd class="pm-gender">
-              <img v-if="p.genderIcon" class="pm-emote" :src="withBase(p.genderIcon)" alt="" />
-              {{ p.gender }}
-            </dd>
-            <dt>Height</dt><dd>{{ p.height }}</dd>
-            <dt>Weight</dt><dd>{{ p.weight }}</dd>
-            <template v-if="p.chain.length > 1">
-              <dt>Evolution tier</dt><dd>{{ p.tier }}</dd>
-            </template>
-          </dl>
-        </section>
 
         <section class="pm-card">
           <h2>Base stats</h2>
@@ -180,10 +218,15 @@ const notesLink = computed(() => {
           <div class="pm-table-wrap">
             <table class="pm-table pm-attacks">
               <thead>
-                <tr><th>Attack</th><th>Type</th><th>Target</th><th>Power</th><th>Accuracy</th><th class="pm-num">AP</th><th class="pm-num">Level</th></tr>
+                <tr>
+                  <!-- Tap a heading to sort by it; tap again to flip the order -->
+                  <th v-for="c in ATTACK_COLS" :key="c.k" :aria-sort="attackAriaSort(c.k)" :class="{ 'pm-num': c.num }">
+                    <button type="button" @click="sortAttacks(c.k)">{{ c.label }}</button>
+                  </th>
+                </tr>
               </thead>
               <tbody>
-                <template v-for="a in p.attacks" :key="a.id + a.level">
+                <template v-for="a in sortedAttacks" :key="a.id + a.level">
                   <!-- Tapping anywhere on the row opens the description box under it -->
                   <tr class="pm-attack-row" :class="{ open: openAttack === a.id + a.level }" @click="toggleAttack(a)">
                     <td class="pm-attack-name">

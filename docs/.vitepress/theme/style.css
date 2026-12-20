@@ -185,7 +185,9 @@ body { font-feature-settings: 'tnum' 1; }
 
 /* Morty page layout. Phones: one column (heading, sidebar, rest of the page).
    Wide screens: a sidebar with the picture, game mode, information and base stats. */
-.pm-morty { display: grid; gap: 20px; margin-top: 24px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'side' 'main'; }
+.pm-morty { display: grid; gap: 20px; margin-top: 24px; grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'side' 'info' 'main'; }
+.pm-info-card { grid-area: info; }
+.pm-wrap .pm-info-card h2 { font-size: 1.1rem; }
 .pm-morty-head { grid-area: head; }
 .pm-side { grid-area: side; display: flex; flex-direction: column; gap: 16px; }
 .pm-morty-main { grid-area: main; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
@@ -194,8 +196,7 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-side .pm-card { padding: 18px 20px; }
 .pm-side h2 { font-size: 1.1rem; }
 @media (min-width: 960px) {
-  .pm-morty { grid-template-columns: 330px minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: 'side head' 'side main'; gap: 20px 32px; align-items: start; }
-  .pm-morty-head { align-self: end; }
+  .pm-morty { grid-template-columns: 330px minmax(0, 1fr) minmax(240px, 280px); grid-template-rows: auto 1fr; grid-template-areas: 'side head info' 'side main main'; gap: 20px 24px; align-items: start; }
 }
 
 /* Campaign / Multiplayer switch */
