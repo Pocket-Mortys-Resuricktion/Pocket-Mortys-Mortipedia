@@ -14,7 +14,7 @@ const RARITIES = ['Common', 'Rare', 'Epic', 'Exotic']
 const rank = { Common: 1, Rare: 2, Epic: 3, Exotic: 4 }
 
 // "Where found" filter. Each mode has its own options and its own ticks, so switching modes
-// never leaves a hidden filter on. A Morty shows if it matches any ticked option.
+// never leaves a hidden filter on. A Morty shows only if it matches every ticked option.
 const CAMPAIGN_FOUND = ['Spawns in the wild', 'Blips & Chitz capsules', 'Unique']
 const DIM_ORDER = ['Mortyland', 'Plumbubo Prime 51b', 'Mortopia', 'GF Mortanic', 'Anime Dimension', 'Anatomy Park', 'Froopyland']
 const count = (tags) => { const c = {}; for (const t of tags) c[t] = (c[t] || 0) + 1; return c }
@@ -33,11 +33,9 @@ const foundTicked = computed(() => (isMp.value ? [...found.value.dims, ...found.
 function matchesFound(m) {
   if (isMp.value) {
     const { dims, where } = found.value
-    if (!dims.length && !where.length) return true
-    return dims.some((t) => m.found.dims.includes(t)) || where.some((t) => m.found.where.includes(t))
+    return dims.every((t) => m.found.dims.includes(t)) && where.every((t) => m.found.where.includes(t))
   }
-  const c = found.value.campaign
-  return !c.length || c.some((t) => m.found.campaign.includes(t))
+  return found.value.campaign.every((t) => m.found.campaign.includes(t))
 }
 function clearFound() {
   if (isMp.value) { found.value.dims = []; found.value.where = [] } else found.value.campaign = []

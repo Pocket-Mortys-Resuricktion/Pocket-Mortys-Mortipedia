@@ -30,7 +30,7 @@ Each Morty page has a Campaign / Multiplayer switch under the picture. It starts
 
 The All Mortys list has the same switch. Campaign adds the campaign Base XP and Badges columns; Multiplayer adds multiplayer Base XP, To evolve and Spawn chance. Spawn chance shows each Morty's highest chance and the dimension it's from, so sorting the column lists the most and least common Mortys (click the heading again to flip the order). Mortys that never spawn, or whose rate was never measured, always sort last.
 
-The list's **Where found** drop-down filters by tick boxes, and its options follow the switch. Campaign offers Spawns in the wild, Blips & Chitz capsules and Unique. Multiplayer offers each dimension and each Where found entry from `MortyStatsMP.csv` ("LvL5 Capsules" is merged into "LvL 5 Capsules"). A Morty shows if it matches any ticked box, and each mode keeps its own ticks.
+The list's **Where found** drop-down filters by tick boxes, and its options follow the switch. Campaign offers Spawns in the wild, Blips & Chitz capsules and Unique. Multiplayer offers each dimension and each Where found entry from `MortyStatsMP.csv` ("LvL5 Capsules" is merged into "LvL 5 Capsules"). A Morty shows only if it matches every ticked box, and each mode keeps its own ticks.
 
 The bars next to base stats run from the lowest to the highest value any Morty has for that stat, so the weakest Morty has an empty bar and the strongest a full one.
 
