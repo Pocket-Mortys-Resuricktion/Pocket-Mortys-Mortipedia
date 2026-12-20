@@ -32,7 +32,10 @@ export default defineConfig({
       // Where players can download the game's pictures and other assets (the Asset Bundle Viewer)
       { text: 'Download the official assets', link: 'https://pocket-mortys-resuricktion.github.io/AssetBundleViewer/' },
     ],
-    socialLinks: [{ icon: 'github', link: `https://github.com/${repo}` }],
+    socialLinks: [
+      { icon: 'github', link: `https://github.com/${repo}` },
+      { icon: 'discord', link: 'https://discord.gg/tNHZ2fAFFm', ariaLabel: 'Discord' },
+    ],
     // Set to true once the attack database pages (/attacks/<name>) exist; until then the button
     // in each attack's description box shows "coming soon" and can't be pressed.
     attackPages: false,

@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, watch } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortyImg from './MortyImg.vue'
@@ -12,6 +12,44 @@ import { useGameMode, restoreGameMode } from '../lib/gameMode.js'
 const TYPES = ['Normal', 'Rock', 'Paper', 'Scissors']
 const RARITIES = ['Common', 'Rare', 'Epic', 'Exotic']
 const rank = { Common: 1, Rare: 2, Epic: 3, Exotic: 4 }
+
+// "Where found" filter. Each mode has its own options and its own ticks, so switching modes
+// never leaves a hidden filter on. A Morty shows if it matches any ticked option.
+const CAMPAIGN_FOUND = ['Spawns in the wild', 'Blips & Chitz capsules', 'Unique']
+const DIM_ORDER = ['Mortyland', 'Plumbubo Prime 51b', 'Mortopia', 'GF Mortanic', 'Anime Dimension', 'Anatomy Park', 'Froopyland']
+const count = (tags) => { const c = {}; for (const t of tags) c[t] = (c[t] || 0) + 1; return c }
+const campaignCounts = count(mortys.flatMap((m) => m.found.campaign))
+const dimCounts = count(mortys.flatMap((m) => m.found.dims))
+const whereCounts = count(mortys.flatMap((m) => m.found.where))
+const opt = (counts) => (t) => ({ value: t, count: counts[t] || 0 })
+const foundGroups = computed(() => (isMp.value
+  ? [
+      { label: 'Dimensions', key: 'dims', options: Object.keys(dimCounts).sort((a, b) => DIM_ORDER.indexOf(a) - DIM_ORDER.indexOf(b)).map(opt(dimCounts)) },
+      { label: 'Where found', key: 'where', options: Object.keys(whereCounts).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map(opt(whereCounts)) },
+    ]
+  : [{ label: 'Campaign', key: 'campaign', options: CAMPAIGN_FOUND.map(opt(campaignCounts)) }]))
+const found = ref({ campaign: [], dims: [], where: [] })
+const foundTicked = computed(() => (isMp.value ? [...found.value.dims, ...found.value.where] : found.value.campaign).length)
+function matchesFound(m) {
+  if (isMp.value) {
+    const { dims, where } = found.value
+    if (!dims.length && !where.length) return true
+    return dims.some((t) => m.found.dims.includes(t)) || where.some((t) => m.found.where.includes(t))
+  }
+  const c = found.value.campaign
+  return !c.length || c.some((t) => m.found.campaign.includes(t))
+}
+function clearFound() {
+  if (isMp.value) { found.value.dims = []; found.value.where = [] } else found.value.campaign = []
+}
+// Close the drop-down when clicking or tapping anywhere outside it, or pressing Escape
+const foundBox = ref(null)
+const closeFound = (e) => {
+  const el = foundBox.value
+  if (el && el.open && (e.type === 'keydown' ? e.key === 'Escape' : !el.contains(e.target))) el.open = false
+}
+onMounted(() => { document.addEventListener('click', closeFound); document.addEventListener('keydown', closeFound) })
+onBeforeUnmount(() => { document.removeEventListener('click', closeFound); document.removeEventListener('keydown', closeFound) })
 
 const q = ref('')
 const type = ref('')
@@ -48,6 +86,7 @@ const rows = computed(() => {
   const list = mortys.filter((m) =>
     (!type.value || m.type === type.value) &&
     (!rarity.value || m.rarity === rarity.value) &&
+    matchesFound(m) &&
     (!s || m.name.toLowerCase().includes(s) || String(m.number).startsWith(s)))
   const k = sortKey.value, d = sortDir.value
   // Spawn chance sorts by the Morty's highest chance; never measured or never spawns go last
@@ -67,7 +106,7 @@ function sortBy(k) {
   else { sortKey.value = k; sortDir.value = ['number', 'name', 'type'].includes(k) ? 1 : -1 }
 }
 const ariaSort = (k) => (sortKey.value === k ? (sortDir.value === 1 ? 'ascending' : 'descending') : 'none')
-function reset() { q.value = ''; type.value = ''; rarity.value = '' }
+function reset() { q.value = ''; type.value = ''; rarity.value = ''; clearFound() }
 </script>
 
 <template>
@@ -83,6 +122,20 @@ function reset() { q.value = ''; type.value = ''; rarity.value = '' }
         <option value="">Any rarity</option>
         <option v-for="r in RARITIES" :key="r">{{ r }}</option>
       </select>
+      <details ref="foundBox" class="pm-found">
+        <summary class="pm-input">Where found<template v-if="foundTicked"> ({{ foundTicked }})</template></summary>
+        <div class="pm-found-menu">
+          <fieldset v-for="g in foundGroups" :key="g.key">
+            <legend>{{ g.label }}</legend>
+            <label v-for="o in g.options" :key="o.value">
+              <input type="checkbox" :value="o.value" v-model="found[g.key]" />
+              <Emote v-if="g.key === 'dims'" :name="dimensionEmote(o.value)" />
+              <span>{{ o.value }}</span> <span class="pm-muted">{{ o.count }}</span>
+            </label>
+          </fieldset>
+          <button v-if="foundTicked" type="button" class="pm-link-btn" @click="clearFound">Clear</button>
+        </div>
+      </details>
       <div class="pm-mode-switch pm-mode-inline" role="group" aria-label="Game mode">
         <button type="button" :aria-pressed="!isMp" @click="mode = 'campaign'">Campaign</button>
         <button type="button" :aria-pressed="isMp" @click="mode = 'multiplayer'">Multiplayer</button>

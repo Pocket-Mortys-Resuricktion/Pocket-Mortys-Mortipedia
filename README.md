@@ -30,6 +30,8 @@ Each Morty page has a Campaign / Multiplayer switch under the picture. It starts
 
 The All Mortys list has the same switch. Campaign adds the campaign Base XP and Badges columns; Multiplayer adds multiplayer Base XP, To evolve and Spawn chance. Spawn chance shows each Morty's highest chance and the dimension it's from, so sorting the column lists the most and least common Mortys (click the heading again to flip the order). Mortys that never spawn, or whose rate was never measured, always sort last.
 
+The list's **Where found** drop-down filters by tick boxes, and its options follow the switch. Campaign offers Spawns in the wild, Blips & Chitz capsules and Unique. Multiplayer offers each dimension and each Where found entry from `MortyStatsMP.csv` ("LvL5 Capsules" is merged into "LvL 5 Capsules"). A Morty shows if it matches any ticked box, and each mode keeps its own ticks.
+
 The bars next to base stats run from the lowest to the highest value any Morty has for that stat, so the weakest Morty has an empty bar and the strongest a full one.
 
 World numbers in `AllSpawnsMP.txt` map to dimension names in `docs/.vitepress/lib/gamedata.mjs` (`WORLDS`): 1 Mortyland, 2 Plumbubo Prime 51b, 3 Mortopia, 4 GF Mortanic, 5 Anime Dimension, 6 Anatomy Park, 7 Froopyland.
@@ -86,7 +88,7 @@ A free GitHub account only publishes Pages sites from public repositories, so wh
 
 ## Download the official assets link
 
-The top bar has a "Download the official assets" link to the Asset Bundle Viewer, where players can download the game's pictures. The address is in the `nav` list in `docs/.vitepress/config.mjs`.
+The top bar has a "Download the official assets" link to the Asset Bundle Viewer, where players can download the game's pictures. The address is in the `nav` list in `docs/.vitepress/config.mjs`. The Discord icon beside the GitHub icon is in `socialLinks` in the same file. The small "Create your own shiny pulsing images here" link under the walking sprites goes to the PmShinyEffect page; it's in `docs/.vitepress/theme/components/MortySprite.vue`.
 
 ## Not built yet
 

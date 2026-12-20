@@ -97,6 +97,16 @@ body { font-feature-settings: 'tnum' 1; }
 /* Table */
 .pm-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 18px 0 14px; }
 .pm-count { margin-left: auto; }
+.pm-found { position: relative; }
+.pm-found > summary { list-style: none; cursor: pointer; user-select: none; display: inline-flex; align-items: center; gap: 6px; }
+.pm-found > summary::-webkit-details-marker { display: none; }
+.pm-found > summary::after { content: '▾'; font-size: 0.8em; }
+.pm-found[open] > summary::after { content: '▴'; }
+.pm-found-menu { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; min-width: 240px; max-width: min(92vw, 340px); max-height: min(70vh, 460px); overflow-y: auto; padding: 8px 12px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--vp-c-bg-elv, var(--pm-card)); box-shadow: 0 6px 24px rgba(0,0,0,0.18); }
+.pm-found-menu fieldset { border: 0; margin: 0 0 6px; padding: 0; }
+.pm-found-menu legend { font-weight: 600; font-size: 0.85rem; padding: 4px 0; color: var(--vp-c-text-2); }
+.pm-found-menu label { display: flex; align-items: center; gap: 6px; padding: 4px 0; cursor: pointer; font-size: 0.92rem; }
+.pm-found-menu label .pm-muted { margin-left: auto; font-size: 0.82rem; }
 .pm-table-wrap { overflow-x: auto; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); }
 .pm-table { width: 100%; border-collapse: collapse; font-size: 0.95rem; display: table; margin: 0; }
 .pm-table th, .pm-table td { padding: 7px 12px; text-align: left; border: 0; border-bottom: 1px solid var(--pm-line); background: transparent; white-space: nowrap; vertical-align: middle; }
@@ -286,6 +296,7 @@ dd.pm-with-emote, td.pm-with-emote { display: flex; }
 .pm-sprite-flip { all: unset; position: relative; display: block; cursor: pointer; border-radius: 8px; }
 .pm-sprite-flip:focus-visible { outline: 2px solid var(--vp-c-brand-2); outline-offset: 4px; }
 .pm-flip-hint { margin: 6px 0 0; font-size: 0.8rem; text-align: center; }
+.pm-fx-link { margin: 8px 0 0; font-size: 0.8rem; text-align: center; }
 .pm-walks { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .pm-walk { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); overflow: hidden; }
 

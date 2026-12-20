@@ -60,5 +60,7 @@ const walks = computed(() => [
       <WalkCycle v-for="(w, i) in walks" :key="w.key" :frames="w.frames" :label="w.label" :size="64" :seed="i + 1" />
     </div>
 
+    <p class="pm-fx-link"><a href="https://pocket-mortys-resuricktion.github.io/PmShinyEffect/" target="_blank" rel="noopener">Create your own shiny pulsing images here</a></p>
+
   </div>
 </template>

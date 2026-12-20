@@ -363,5 +363,19 @@ export const toRow = (m) => ({
   number: m.number, slug: m.slug, name: m.name, type: m.type, rarity: m.rarity,
   xp: m.xp, hp: m.hp, atk: m.atk, def: m.def, spd: m.spd, total: m.total,
   evolveCount: m.evolveCount, badges: m.badges, image: m.image, imageBox: m.imageBox, icon: m.icon,
-  mpXp: m.multiplayer.xp, spawn: bestSpawn(m),
+  mpXp: m.multiplayer.xp, spawn: bestSpawn(m), found: foundTags(m),
 })
+
+// Tags for the list's "Where found" filter, kept apart per mode like everything else.
+// Campaign: wild spawns (has a badge requirement), Blips & Chitz capsules, unique.
+// Multiplayer: each dimension it spawns in, plus the stats CSV's Where Found entries
+// ("LvL5 Capsules" is written without the space in 3 rows, so it is merged with "LvL 5 Capsules").
+function foundTags(m) {
+  const campaign = []
+  if (m.campaign.spawns) campaign.push('Spawns in the wild')
+  if (m.campaign.capsules) campaign.push('Blips & Chitz capsules')
+  if (m.campaign.unique) campaign.push('Unique')
+  const dims = [...new Set(m.multiplayer.spawns.map((s) => s.dimension))]
+  const where = [...new Set((m.multiplayer.whereFound || []).map((w) => w.replace(/^LvL(\d)/, 'LvL $1')))]
+  return { campaign, dims, where }
+}
