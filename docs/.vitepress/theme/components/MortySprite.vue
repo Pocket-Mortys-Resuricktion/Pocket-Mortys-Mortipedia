@@ -57,7 +57,8 @@ const walks = computed(() => [
     <p v-if="image && back" class="pm-muted pm-flip-hint">{{ showBack ? 'Back' : 'Front' }}. Tap the picture to see the {{ showBack ? 'front' : 'back' }}.</p>
 
     <div v-if="walks.length" class="pm-walks">
-      <WalkCycle v-for="w in walks" :key="w.key" :frames="w.frames" :label="w.label" :size="64" />
+      <WalkCycle v-for="(w, i) in walks" :key="w.key" :frames="w.frames" :label="w.label" :size="64" :seed="i + 1" />
     </div>
+
   </div>
 </template>

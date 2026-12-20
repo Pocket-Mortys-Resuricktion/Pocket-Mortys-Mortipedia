@@ -9,7 +9,7 @@ The wiki is made of plain files. Every Morty page is built automatically from th
 | Folder | What it is | Do you edit it? |
 |---|---|---|
 | `game-data/` | The raw game JSON files (`MortyInfo.json` is campaign data, `mpMortyInfo.json` multiplayer, plus `AttackInfo.json` and `EN.json`). | Only to fix a wrong value. |
-| `game-data/multiplayer/` | Multiplayer numbers the game files do not have: `AllSpawnsMP.txt` (where each Morty spawned and how often), `MortyXPsMP.txt` (multiplayer Base XP) and `spawn-overrides.json` (hand-written entries, such as Pocket Sized Morty's unknown spawn rate). | Only to fix a wrong value. |
+| `game-data/multiplayer/` | Multiplayer numbers the game files do not have: `AllSpawnsMP.txt` (where each Morty spawned and how often), `MortyXPsMP.txt` (multiplayer Base XP), `MortyStatsMP.csv` (only its Where Found column is used) and `spawn-overrides.json` (hand-written entries, such as Pocket Sized Morty's unknown spawn rate). | Only to fix a wrong value. |
 | `docs/public/assets/MortyFront/` | Original Morty images, named like `MortyStrayCatFront.png` (the game's asset name plus `Front.png`). | Add images here. |
 | `docs/public/assets/MortyBack/` | Back pictures, named like `MortyAcidRainBack.png`. Tapping the front picture on a Morty page shows the back. | Add images here. |
 | `docs/public/assets/OverworldSprites/` | Walking sprites in `Down/`, `Side/` and `Up/`, named like `MortyAcePilotDown_1.png`. Any number of frames works. | Add images here. |
@@ -25,8 +25,8 @@ Why it works this way: the site never stores a copy of the game data in the page
 
 Each Morty page has a Campaign / Multiplayer switch under the picture. It starts on Campaign, and the browser remembers the last choice for the next page. Nothing appears in both modes:
 
-- **Campaign:** the badge requirement (how many badges you need before the Morty can spawn), or "Does spawn: No" when `MortyInfo.json` has -1 or blank, and the campaign Base XP from `MortyInfo.json`.
-- **Multiplayer:** the dimensions it spawned in with each spawn chance (from `AllSpawnsMP.txt`), how many are needed to evolve, and the multiplayer Base XP (the Base XP column of `MortyXPsMP.txt`). The "Needs" numbers in the evolution chain also only show in this mode.
+- **Campaign:** the badge requirement (how many badges you need before the Morty can spawn), or "Does spawn: No" when `MortyInfo.json` has -1 or blank; whether it's in Blips & Chitz capsules (`includeingacha` in `MortyInfo.json`); Unique (it neither spawns nor is in capsules); and the campaign Base XP from `MortyInfo.json`.
+- **Multiplayer:** the dimensions it spawned in with each spawn chance (from `AllSpawnsMP.txt`), how many are needed to evolve, the multiplayer Base XP (the Base XP column of `MortyXPsMP.txt`), and Where found from `MortyStatsMP.csv` (split at each `|`). For #422 and #480 the CSV's minus-numbered rows are used, because they match the spawn data. The "Needs" numbers in the evolution chain also only show in this mode.
 
 The All Mortys list has the same switch. Campaign adds the campaign Base XP and Badges columns; Multiplayer adds multiplayer Base XP, To evolve and Spawn chance. Spawn chance shows each Morty's highest chance and the dimension it's from, so sorting the column lists the most and least common Mortys (click the heading again to flip the order). Mortys that never spawn, or whose rate was never measured, always sort last.
 
@@ -83,6 +83,10 @@ A free GitHub account only publishes Pages sites from public repositories, so wh
 2. In Settings > Pages, set Source to "GitHub Actions".
 3. In `.github/workflows/deploy.yml`, follow the comment at the top to turn on automatic publishing.
 4. Your address will be `https://YOUR-NAME.github.io/REPO-NAME/`. After this, every save to `main` rebuilds and republishes the site.
+
+## Download the official assets link
+
+The top bar has a "Download the official assets" link to the Asset Bundle Viewer, where players can download the game's pictures. The address is in the `nav` list in `docs/.vitepress/config.mjs`.
 
 ## Not built yet
 

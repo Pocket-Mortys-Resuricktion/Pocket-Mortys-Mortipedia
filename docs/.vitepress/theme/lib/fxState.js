@@ -44,19 +44,29 @@ watch([shiny, pulsing], run)
 // Preparing a picture for the effects takes a moment, so each prepared picture is kept for reuse
 // (the walking animation flips between the same few frames). Only the 40 most recent are kept.
 const cache = new Map()
-export function getFx(url, pulseUrl) {
-  if (cache.has(url)) {
-    const p = cache.get(url)
-    cache.delete(url); cache.set(url, p) // most recently used goes to the end
+// How the game treats each kind of picture (from the Shiny Maker's presets):
+//  battle: front and back pictures, plain effect; icon: alpha cutoff 0.25;
+//  overworld: walking sprites, alpha cutoff 0.1 and the shiny sparkles.
+export const KINDS = {
+  battle: { cutoff: null, sparkles: false },
+  icon: { cutoff: 0.25, sparkles: false },
+  overworld: { cutoff: 0.1, sparkles: true },
+}
+export function getFx(url, pulseUrl, kind = 'battle', sparkleUrl = null, seed = 1) {
+  const key = `${kind}|${seed}|${url}`
+  if (cache.has(key)) {
+    const p = cache.get(key)
+    cache.delete(key); cache.set(key, p) // most recently used goes to the end
     return p
   }
+  const k = KINDS[kind] || KINDS.battle
   const p = (async () => {
     const fx = new SpriteFx(document.createElement('canvas'))
-    await fx.load(url, pulseUrl)
+    await fx.load(url, pulseUrl, { cutoff: k.cutoff, sparkleUrl: k.sparkles ? sparkleUrl : null, seed })
     return fx
   })()
-  p.catch(() => cache.delete(url))
-  cache.set(url, p)
+  p.catch(() => cache.delete(key))
+  cache.set(key, p)
   while (cache.size > 40) cache.delete(cache.keys().next().value)
   return p
 }

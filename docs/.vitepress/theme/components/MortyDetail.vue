@@ -78,7 +78,7 @@ const notesLink = computed(() => {
         <p class="pm-muted pm-detail-num">#{{ pad(p.number) }}</p>
         <h1 class="pm-morty-title">
           <!-- The Morty's icon emote; Shiny and Pulsing apply to it too -->
-          <FxImage v-if="p.icon" :src="p.icon" :size="44" class="pm-name-icon" />
+          <FxImage v-if="p.icon" :src="p.icon" :size="44" kind="icon" class="pm-name-icon" />
           <span>{{ p.name }}</span>
         </h1>
         <p class="pm-badges">
@@ -108,6 +108,8 @@ const notesLink = computed(() => {
             <template v-else>
               <dt>Does spawn</dt><dd>No</dd>
             </template>
+            <dt>In Blips &amp; Chitz capsules</dt><dd>{{ p.campaign.capsules ? 'Yes' : 'No' }}</dd>
+            <dt>Unique</dt><dd>{{ p.campaign.unique ? 'Yes' : 'No' }}</dd>
             <dt>Base XP</dt><dd class="pm-with-emote"><Emote name="xp" />{{ p.campaign.xp ?? 'Unknown' }}</dd>
           </dl>
 
@@ -127,6 +129,12 @@ const notesLink = computed(() => {
               </tbody>
             </table>
             <p v-else class="pm-muted">Does not spawn in the wild.</p>
+            <template v-if="p.multiplayer.whereFound.length">
+              <h3 class="pm-side-h3">Where found</h3>
+              <ul class="pm-where">
+                <li v-for="w in p.multiplayer.whereFound" :key="w">{{ w }}</li>
+              </ul>
+            </template>
             <p class="pm-muted pm-mode-note">Multiplayer shut down in April 2026. These numbers are kept as a record.</p>
           </template>
         </section>

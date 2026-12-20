@@ -116,6 +116,46 @@ function loadMpSpawns() {
   return byNumber
 }
 
+// MortyStatsMP.csv: only the "Where Found" column is used (e.g. "Featured | LvL 15 Capsules").
+// Two Mortys (#422 Gotron, #480 Original Grandson) also have a row with a minus number (-422, -480).
+// Those rows match the spawn data in AllSpawnsMP.txt, so when one exists it is used instead of the "OG" row.
+function parseCsv(text) {
+  const rows = []
+  let row = [], field = '', quoted = false
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++ }
+      else if (c === '"') quoted = false
+      else field += c
+    } else if (c === '"') quoted = true
+    else if (c === ',') { row.push(field); field = '' }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++
+      row.push(field); rows.push(row); row = []; field = ''
+    } else field += c
+  }
+  if (field || row.length) { row.push(field); rows.push(row) }
+  return rows
+}
+function loadWhereFound() {
+  const [head, ...rows] = parseCsv(readText('multiplayer/MortyStatsMP.csv'))
+  if (!head) return {}
+  const numCol = head.indexOf('Number'), whereCol = head.indexOf('Where Found')
+  if (numCol < 0 || whereCol < 0) return {}
+  const out = {}, fromMinus = new Set()
+  for (const r of rows) {
+    const raw = (r[numCol] || '').trim()
+    const n = Math.abs(toInt(raw) ?? NaN)
+    if (!n) continue
+    const minus = raw.startsWith('-')
+    if (fromMinus.has(n) && !minus) continue
+    out[n] = (r[whereCol] || '').split('|').map((s) => s.trim()).filter(Boolean)
+    if (minus) fromMinus.add(n)
+  }
+  return out
+}
+
 // MortyXPsMP.txt:  (#001) MortyDefault | Base XP: 75 | XP Gained: 1071   (only Base XP is used)
 function loadMpBaseXp() {
   const out = {}
@@ -204,6 +244,7 @@ export async function loadMortys() {
   const emoteFiles = readEmotes()
   const mpSpawns = loadMpSpawns()
   const mpXp = loadMpBaseXp()
+  const whereFound = loadWhereFound()
 
   const attackCache = {}
   const attack = (id) => (attackCache[id] ??= (() => {
@@ -266,12 +307,16 @@ export async function loadMortys() {
       campaign: {
         spawns: badges !== null,        // a badge requirement of -1 or blank means it never spawns
         badges,
+        capsules: String(m.includeingacha).toUpperCase() === 'TRUE', // in Blips & Chitz capsules
+        // unique: can't be found by spawning or in capsules
+        unique: badges === null && String(m.includeingacha).toUpperCase() !== 'TRUE',
         xp: toInt(m.defeatedxp),
       },
       multiplayer: {
         spawns: (mpSpawns[number] || []).map((s) => ({ ...s, dimension: WORLDS[s.world] || `World ${s.world}` })),
         evolveCount,
         xp: mpXp[number] ?? null,
+        whereFound: whereFound[number] || [],
       },
       attacks: m.attacks.split(',').map((s) => s.trim()).filter(Boolean).map((s) => {
         const [id, level] = s.split(':')

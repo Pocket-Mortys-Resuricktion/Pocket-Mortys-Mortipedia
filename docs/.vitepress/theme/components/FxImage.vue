@@ -11,6 +11,8 @@ const props = defineProps({
   box: Object,
   size: { type: Number, default: 64 },
   alt: { type: String, default: '' },
+  kind: { type: String, default: 'battle' }, // battle, icon or overworld (see lib/fxState.js)
+  seed: { type: Number, default: 1 },         // which overworld sparkles, so side-by-side sprites differ
 })
 
 const canvas = ref(null)
@@ -24,14 +26,14 @@ let lastT = 0
 
 async function prepare() {
   const url = withBase(props.src)
-  if (fx && loadedFor === url) return
+  if (fx && loadedFor === url + props.kind) return
   // While the next walking frame is prepared the previous effect frame stays on screen, so the
   // animation doesn't flash between the plain and the shiny picture.
   try {
-    const f = await getFx(url, withBase('/assets/effects/PulseTexture.png'))
+    const f = await getFx(url, withBase('/assets/effects/PulseTexture.png'), props.kind, withBase('/assets/effects/Sparkle.png'), props.seed)
     if (withBase(props.src) !== url) return // the picture changed while it was loading
     fx = f
-    loadedFor = url
+    loadedFor = url + props.kind
     // Line the effect canvas up exactly with the plain picture underneath it
     const natW = fx.w / fx.scale, natH = fx.h / fx.scale
     const box = props.box || { w: natW, h: natH, x: 0, y: 0, cw: natW, ch: natH }
@@ -53,8 +55,8 @@ async function prepare() {
 
 function draw(t) {
   lastT = t
-  if (!fx || !ready.value || !canvas.value || loadedFor !== withBase(props.src)) return
-  fx.draw(frameAt(t))
+  if (!fx || !ready.value || !canvas.value || loadedFor !== withBase(props.src) + props.kind) return
+  fx.draw({ ...frameAt(t), sparkleT: t })
   const ctx = canvas.value.getContext('2d')
   ctx.clearRect(0, 0, fx.W, fx.H)
   ctx.drawImage(fx.canvas, 0, 0)

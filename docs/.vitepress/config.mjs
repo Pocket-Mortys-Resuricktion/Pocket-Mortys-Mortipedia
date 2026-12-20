@@ -29,6 +29,8 @@ export default defineConfig({
         text: 'Database',
         items: [{ text: 'Mortys', link: '/mortys/' }],
       },
+      // Where players can download the game's pictures and other assets (the Asset Bundle Viewer)
+      { text: 'Download the official assets', link: 'https://pocket-mortys-resuricktion.github.io/AssetBundleViewer/' },
     ],
     socialLinks: [{ icon: 'github', link: `https://github.com/${repo}` }],
     // Set to true once the attack database pages (/attacks/<name>) exist; until then the button

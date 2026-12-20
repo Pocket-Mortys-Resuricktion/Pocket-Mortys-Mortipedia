@@ -50,7 +50,7 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-wrap a { text-decoration: none; }
 
 /* Chips, rarity, buttons, inputs */
-.pm-chip { display: inline-block; padding: 1px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; background: var(--t-Normal-bg); color: var(--t-Normal-fg); }
+.pm-chip { display: inline-flex; align-items: center; flex: none; white-space: nowrap; padding: 1px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; background: var(--t-Normal-bg); color: var(--t-Normal-fg); }
 .t-Rock { background: var(--t-Rock-bg); color: var(--t-Rock-fg); }
 .t-Paper { background: var(--t-Paper-bg); color: var(--t-Paper-fg); }
 .t-Scissors { background: var(--t-Scissors-bg); color: var(--t-Scissors-fg); }
@@ -287,3 +287,7 @@ dd.pm-with-emote, td.pm-with-emote { display: flex; }
 .pm-flip-hint { margin: 6px 0 0; font-size: 0.8rem; text-align: center; }
 .pm-walks { display: flex; gap: 8px; justify-content: center; margin-top: 10px; }
 .pm-walk { display: inline-flex; align-items: center; justify-content: center; width: 72px; height: 72px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); overflow: hidden; }
+
+/* Multiplayer "Where found" list */
+.pm-where { margin: 0; padding: 0; list-style: none; }
+.pm-where li { padding: 5px 0; border-bottom: 1px solid var(--pm-line); }

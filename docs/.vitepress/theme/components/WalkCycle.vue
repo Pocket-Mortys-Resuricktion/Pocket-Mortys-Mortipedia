@@ -9,6 +9,7 @@ const props = defineProps({
   label: String,
   size: { type: Number, default: 64 },
   frameTime: { type: Number, default: 150 }, // milliseconds per frame
+  seed: { type: Number, default: 1 },         // which shiny sparkles this walk shows
 })
 const index = ref(0)
 let timer = 0
@@ -28,6 +29,6 @@ onBeforeUnmount(() => clearInterval(timer))
 
 <template>
   <span class="pm-walk" role="img" :aria-label="label" :title="label">
-    <FxImage :src="frames[index] || frames[0]" :size="size" />
+    <FxImage :src="frames[index] || frames[0]" :size="size" kind="overworld" :seed="seed" />
   </span>
 </template>
