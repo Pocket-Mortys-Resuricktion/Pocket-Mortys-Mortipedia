@@ -20,7 +20,7 @@
 
 ## Multiplayer
 ### Q. Why are my Mortys locked / why can't I unlock my Mortys?
-- There are 3 types of locks; <:Lock:1293476517900455956> (manual lock), <:TradeLock:1293477555030065215> (trade lock), <:PitLock:1293476516545691670> (pit lock). The manual lock is easy to undo, go to the bottom of the stat page on a Morty and press unlock. This lock also appears with the pit lock and trade lock and unlocking won't affect them. To undo the trade lock, take the Morty out of the swap shop. To get rid of the pit lock, battle in the pit twice with a different Morty.
+- There are 3 types of locks; :locked: (manual lock), :tradelock: (trade lock), :pitlock: (pit lock). The manual lock is easy to undo, go to the bottom of the stat page on a Morty and press unlock. This lock also appears with the pit lock and trade lock and unlocking won't affect them. To undo the trade lock, take the Morty out of the swap shop. To get rid of the pit lock, battle in the pit twice with a different Morty.
 ### Q. What are Raids? How do I participate in them?
 - You can watch [this](<https://youtu.be/-L-8VvB8nY4>) or the short version is, they're a boss with a lot of HP that if you do enough damage to, you get a valuable Morty.
 ### Q. What is Jerry's Moving Mortys?
@@ -36,7 +36,7 @@
 ### Q. How do I catch Sun Morty / Black Hole Morty / Dragon Tear? It keeps using Implode!
 - Catch below level 22 for Moon/Sun. You can also try gambling and chip it first thing. Dragon Tear gets implode at level 50 so catch at 49. Many Mortys with suicide moves can be caught if you catch low enough.
 ### Q. Help! I leveled up my Morty too much and now it's disobeying me! What do I do?
-- Level up your Rick level (the bar at the top). You can also learn about the disobedience levels via this [calculator.](<https://pocketmortys.net/calculators#disobedience>)
+- Level up your Rick level (the bar at the top). You can also learn about the disobedience levels via this [calculator.](<https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/calculators/disobedience>)
 ### Q. What are IVs and EVs?
 - You can watch [this](<https://youtu.be/A8iom5HKfpM>) or the short version is, IVs and EV make stats bigger. IV is randomly generated and can't be changed and gives a small bonus to stats while EV is given every time you daze a Morty and when maxed out gives a huge bonus to stats.
 
@@ -54,4 +54,4 @@
 ### Q. I deleted the app! Can I get back my data?
 - Sometimes, the game has been inconsistent with saving data. If you're lucky it was stored on the cloud. If not then you lost it all. Next time you can try [manually backing up your save data.](<https://youtu.be/HxdwabQedag>)
 
-# For more information for new players, go here <#1294118686260596757>
+# For more information for new players, go here (link to new players guide)

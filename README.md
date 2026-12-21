@@ -77,6 +77,8 @@ The site also uses some emotes by name:
 
 ## Knowledge & Guides pages
 
+Save guide and notes files as UTF-8 if your editor asks. Files saved as Windows-1252 (some Windows editors do this) are read correctly too, so curly quotes and apostrophes don't turn into � diamonds; `docs/.vitepress/lib/readtext.mjs` handles that.
+
 Every `.md` file in `docs/guides/` is one page and gets a line in the Knowledge & Guides menu. The file name is the menu name, with underscores turned into spaces: `How_to_get_shinies.md` shows as "How to get shinies". The menu is sorted by name.
 
 If the first line of the file has an emote (like `# :rocktype: Rock tips` or a line with only `:rocktype:`), the first emote on that line shows next to the name in the menu and is left out of the page itself. Only emotes that have an image in `docs/public/assets/emotes/` count.
@@ -87,11 +89,11 @@ The menu's small "+ Add new page" button opens GitHub's new-file page inside `do
 
 The search box in the top bar finds every page (guides, calculators, All Mortys) and every Morty by name, number, type or rarity, including its notes. It is VitePress's built-in search; `docs/.vitepress/lib/search.mjs` adds the Morty pages to it, because they are made from the game data and have no file of their own.
 
-The home page links to the Morty database, each calculator and the FAQ. The FAQ card links to `docs/guides/FAQ.md` (capitals don't matter) and shows "Coming soon" until that file exists.
+The home page has three buttons: Morty database, IV calculator and FAQ. Their emotes are `BlankMortyIcon`, `IQEnhancingHelmet` and `MrMeeseek`, set in the `buttons` list at the top of `docs/.vitepress/theme/components/HomePage.vue`. The FAQ button opens `docs/guides/FAQ.md` (capitals don't matter) and says "coming soon" until that file exists. Random picks, Random Morty and the type and rarity counts are at the top of the All Mortys page; tapping a type or rarity there filters the table.
 
 ## Calculators
 
-The Calculators menu has IV & IV finder, Stat calculator, XP calculator and Disobedience calculator, worked out the same way as the beta mortyBot's `ivs_calculator_beta`, `ivs_predictor_calculator_beta`, `stats_calculator_beta`, `xp_calculator_developer` and `obedience_calculator_beta`. They use the wiki's base stats, which are the same as the bot's stats CSV. The EV and Damage calculator pages say "Coming soon" for now. The maths is in `docs/.vitepress/theme/lib/calc.js`.
+The Calculators menu has the IV, Stat, XP and Disobedience calculators, with tabs above each one to switch between them. The maths is the beta mortyBot's (`ivs_calculator_beta`, `ivs_predictor_calculator_beta`, `stats_calculator_beta`, `xp_calculator_developer`, `base_xp_calculator_developer` and `obedience_calculator_beta`); the layout follows pocketmortys.net. In the IV and Stat calculators, Min (0), Max (65535) or Custom sets the EVs, and Custom adds an EV box to each stat. When the IV calculator can't find some IVs, an "Estimate IVs?" button runs the bot's IV finder, using the Mega Seeds you enter. The XP calculator can either work out the XP from a battle or find a Morty's Base XP from the XP you got. They use the wiki's base stats, which are the same as the bot's stats CSV. The EV and Damage calculator pages say "Coming soon" for now. The maths is in `docs/.vitepress/theme/lib/calc.js`.
 
 ## Put it on GitHub (private) and publish later
 

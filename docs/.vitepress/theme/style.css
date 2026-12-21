@@ -338,41 +338,71 @@ dd.pm-with-emote, td.pm-with-emote { display: flex; }
 .pm-guide-edit h2 { margin: 0 0 6px; font-size: 1.1rem; border: 0; padding: 0; }
 .pm-guide-edit p { margin: 0; }
 
-/* Calculators */
-.pm-calc { margin-top: 18px; }
+/* Calculators (layout like pocketmortys.net: tabs on top, one field per row, results beside the fields) */
+.pm-calc-tabs { display: flex; flex-wrap: wrap; margin: 0 0 18px; }
+.pm-calc-tabs a { padding: 8px 14px; border: 1px solid var(--pm-line); margin: 0 -1px -1px 0; background: var(--pm-card); color: var(--pm-ink); font-size: 0.82rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; text-decoration: none; }
+.pm-calc-tabs a:first-child { border-radius: 6px 0 0 6px; }
+.pm-calc-tabs a:last-child { border-radius: 0 6px 6px 0; }
+.pm-calc-tabs a:hover { background: var(--pm-soft); }
+.pm-calc-tabs a[aria-current='page'] { background: var(--pm-ink); border-color: var(--pm-ink); color: var(--pm-card); }
+.pm-calc { margin-top: 16px; }
 .pm-calc-mode { max-width: 360px; }
-.pm-calc-intro { margin: 0 0 14px; max-width: 44em; }
-.pm-calc-form { display: flex; flex-direction: column; gap: 16px; }
-.pm-calc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-.pm-calc-grid label { display: flex; flex-direction: column; gap: 4px; }
-.pm-calc-grid .pm-input { width: 100%; }
-.pm-calc-label { font-size: 0.85rem; font-weight: 600; color: var(--pm-muted); }
-.pm-calc-morty { display: flex; flex-direction: column; gap: 6px; }
-.pm-calc-picked { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
-.pm-calc-chips { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
-.pm-calc-bases { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.88rem; }
-.pm-calc-more summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
-.pm-calc-result h2 { font-size: 1.25rem; margin-bottom: 10px; }
-.pm-calc-result h3 { font-size: 1rem; margin: 16px 0 8px; }
-.pm-calc-ivs { border-collapse: collapse; margin: 0 0 10px; display: table; }
-.pm-calc-ivs th, .pm-calc-ivs td { padding: 6px 14px; border: 1px solid var(--pm-line); text-align: center; background: transparent; }
-.pm-calc-ivs td { font-size: 1.15rem; font-weight: 700; }
-.pm-calc-split td { font-size: 1rem; font-weight: 600; }
-.pm-calc-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
-.pm-calc-list dt { font-weight: 600; }
-.pm-calc-list dd { margin: 0; }
+.pm-calc-box { display: flex; flex-direction: column; gap: 12px; max-width: 520px; padding: 18px 20px; border: 1px solid var(--pm-line); border-radius: 10px; background: var(--pm-card); }
+.pm-calc-box + .pm-calc-box { margin-top: 16px; }
+.pm-calc-split { display: grid; gap: 16px; align-items: start; }
+.pm-calc-split .pm-calc-box + .pm-calc-box { margin-top: 0; }
+@media (min-width: 860px) { .pm-calc-split { grid-template-columns: minmax(0, 420px) minmax(0, 1fr); } }
+.pm-calc-row { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 10px; }
+.pm-calc-label { font-weight: 600; color: var(--pm-ink); }
+.pm-calc-num { width: 100px; height: 38px; }
+.pm-calc-radios { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+.pm-calc-radios label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+.pm-calc-info { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--pm-muted); color: var(--pm-card); font-size: 0.75rem; font-weight: 700; }
+.pm-calc-morty { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pm-calc-morty .pm-search { max-width: none; }
+.pm-calc-picked { display: flex; align-items: center; gap: 12px; }
+.pm-calc-chips { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+/* Stat rows: label, the box you fill in, (EV box when Custom), and the answer next to it */
+.pm-calc-table { display: grid; grid-template-columns: 120px 100px 100px; align-items: center; gap: 8px 10px; }
+.pm-calc-table.has-ev { grid-template-columns: 120px 100px 100px 100px; }
+.pm-calc-table .pm-calc-num { width: 100%; }
+.pm-calc-head { font-weight: 600; text-align: center; color: var(--pm-muted); font-size: 0.9rem; }
+.pm-calc-out { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 38px; padding: 2px 6px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-soft); font-weight: 700; line-height: 1.15; }
+.pm-calc-range { font-weight: 500; font-size: 0.72rem; color: var(--pm-muted); }
+.pm-calc-actions { display: flex; gap: 10px; }
+.pm-calc-msg { margin: 0; }
+.pm-calc-msg p { margin: 0 0 8px; }
 .pm-calc-warn { font-weight: 700; color: var(--t-Scissors-fg); }
-.pm-calc-note { font-size: 0.85rem; margin: 10px 0 0; }
-.pm-calc-answer { font-size: 1.1rem; margin: 0; }
-.pm-calc-result { min-height: 64px; }
+.pm-calc-estimate h2 { font-size: 1.2rem; margin: 0; }
+.pm-calc-estimate h3, .pm-calc-embed h3 { font-size: 0.95rem; margin: 4px 0 0; }
+.pm-calc-estimate p, .pm-calc-embed p { margin: 0; }
+.pm-calc-estimate .pm-calc-row { grid-template-columns: 150px minmax(0, 1fr); }
+.pm-calc-embed { max-width: none; border-left: 4px solid var(--vp-c-brand-1); }
+.pm-calc-inline { display: flex; gap: 32px; }
+.pm-calc-big { font-size: 1.3rem; font-weight: 700; }
+.pm-calc-note { font-size: 0.85rem; }
+.pm-calc-answer { font-size: 1.1rem; }
+@media (max-width: 420px) {
+  .pm-calc-row, .pm-calc-table { grid-template-columns: 92px minmax(0, 1fr); }
+  .pm-calc-table { grid-template-columns: 92px 1fr 1fr; }
+  .pm-calc-table.has-ev { grid-template-columns: 92px 1fr 1fr 1fr; }
+  .pm-calc-estimate .pm-calc-row { grid-template-columns: 130px minmax(0, 1fr); }
+  .pm-calc-box { padding: 14px; }
+}
 
-/* Home page: Morty database, Calculators and FAQ cards */
-.pm-explore { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
-.pm-wrap .pm-explore-card { display: block; padding: 18px 20px; border: 1px solid var(--pm-line); border-radius: 12px; background: var(--pm-card); color: var(--pm-ink); text-decoration: none; }
-.pm-wrap a.pm-explore-card:hover { border-color: var(--vp-c-brand-1); }
-.pm-explore-card h2 { font-size: 1.2rem; margin: 0 0 6px; }
-.pm-explore-card p { margin: 0; }
-.pm-explore-card.is-disabled { opacity: 0.6; }
-.pm-explore-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-.pm-explore-list a { color: var(--pm-link); }
-.pm-explore-list a:hover { color: var(--pm-link-hover); }
+/* Home page buttons (Morty database, IV calculator, FAQ) */
+.pm-home-links { display: flex; flex-wrap: wrap; gap: 10px; }
+.pm-home-btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; font-size: 0.95rem; }
+.pm-home-btn .pm-emote { margin: 0; height: 1.4em; }
+.pm-home-btn.is-disabled { opacity: 0.55; cursor: default; }
+.pm-wrap a.pm-home-btn:hover { border-color: var(--vp-c-brand-1); }
+
+/* Top of the All Mortys page: random picks and type/rarity buttons */
+.pm-list-top { margin: 18px 0 6px; }
+.pm-list-top h2 { font-size: 1.2rem; }
+.pm-list-top-actions { display: inline-flex; align-items: center; gap: 12px; }
+.pm-btn-small { padding: 5px 12px; font-size: 0.9rem; }
+.pm-list-top .pm-strip { margin-top: 10px; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.pm-browse-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.pm-chip-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--pm-line); border-radius: 999px; background: var(--pm-card); color: var(--pm-ink); font: inherit; cursor: pointer; }
+.pm-chip-btn[aria-pressed='true'] { border-color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft); }

@@ -1,11 +1,13 @@
 ---
 layout: page
-title: IV & IV finder
+title: IV calculator
 ---
 
 <div class="pm-wrap">
 
-# IV & IV finder
+<CalcTabs />
+
+# IV calculator
 
 <IvCalculator />
 

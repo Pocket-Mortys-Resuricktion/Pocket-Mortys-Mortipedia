@@ -1,6 +1,6 @@
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
-import { withBase } from 'vitepress'
+import { withBase, useRouter } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortyImg from './MortyImg.vue'
 import TypeChip from './TypeChip.vue'
@@ -9,8 +9,17 @@ import Emote from './Emote.vue'
 import { dimensionEmote } from '../lib/emoteNames.js'
 import { useGameMode, restoreGameMode } from '../lib/gameMode.js'
 
+// Morty things that used to be on the home page: random picks, a random Morty, and type/rarity counts
+const router = useRouter()
+const picks = ref(mortys.slice(0, 8))
+function shuffle() { picks.value = [...mortys].sort(() => Math.random() - 0.5).slice(0, 8) }
+function randomMorty() { router.go(withBase(`/mortys/${mortys[Math.floor(Math.random() * mortys.length)].slug}`)) }
+onMounted(shuffle)
+
 const TYPES = ['Normal', 'Rock', 'Paper', 'Scissors']
 const RARITIES = ['Common', 'Rare', 'Epic', 'Exotic']
+const typeCounts = Object.fromEntries(TYPES.map((t) => [t, mortys.filter((m) => m.type === t).length]))
+const rarityCounts = Object.fromEntries(RARITIES.map((r) => [r, mortys.filter((m) => m.rarity === r).length]))
 const rank = { Common: 1, Rare: 2, Epic: 3, Exotic: 4 }
 
 // "Where found" filter. Each mode has its own options and its own ticks, so switching modes
@@ -110,6 +119,33 @@ function reset() { q.value = ''; type.value = ''; rarity.value = ''; clearFound(
 <template>
   <div class="pm-wrap">
     <h1>All Mortys</h1>
+    <p class="pm-lede">Stats, attacks and evolutions for all {{ mortys.length }} Mortys, read straight from the game files.</p>
+
+    <section class="pm-list-top">
+      <div class="pm-section-head">
+        <h2>Random picks</h2>
+        <span class="pm-list-top-actions">
+          <button class="pm-link-btn" type="button" @click="shuffle">Shuffle</button>
+          <button class="pm-btn pm-btn-small" type="button" @click="randomMorty">Random Morty</button>
+        </span>
+      </div>
+      <div class="pm-strip">
+        <a v-for="m in picks" :key="m.number" class="pm-pick" :href="withBase(`/mortys/${m.slug}`)">
+          <MortyImg :image="m.image" :image-box="m.imageBox" :number="m.number" :name="m.name" :size="72" />
+          <span class="pm-pick-name">{{ m.name }}</span>
+          <span class="pm-muted">#{{ String(m.number).padStart(3, '0') }}</span>
+        </a>
+      </div>
+      <!-- Tapping a type or rarity filters the table below -->
+      <div class="pm-browse-chips">
+        <button v-for="t in TYPES" :key="t" type="button" class="pm-chip-btn" :aria-pressed="type === t" @click="type = type === t ? '' : t">
+          <TypeChip :type="t" /><span class="pm-muted">{{ typeCounts[t] }}</span>
+        </button>
+        <button v-for="r in RARITIES" :key="r" type="button" class="pm-chip-btn" :aria-pressed="rarity === r" @click="rarity = rarity === r ? '' : r">
+          <RarityTag :rarity="r" /><span class="pm-muted">{{ rarityCounts[r] }}</span>
+        </button>
+      </div>
+    </section>
     <div class="pm-filters">
       <input v-model="q" type="search" class="pm-input" placeholder="Filter by name or number" aria-label="Filter by name or number" />
       <select v-model="type" class="pm-input" aria-label="Type">

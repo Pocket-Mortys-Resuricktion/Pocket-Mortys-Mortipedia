@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { readEmotes } from './emotes.mjs'
+import { readText } from './readtext.mjs'
 
 export const guidesDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../guides')
 const EMOTE_RE = /:([A-Za-z0-9_+-]{1,64}):/g
@@ -51,7 +52,7 @@ export function readGuides() {
   return fs.readdirSync(guidesDir)
     .filter((f) => /\.md$/i.test(f) && !f.startsWith('.'))
     .map((f) => {
-      const src = fs.readFileSync(path.join(guidesDir, f), 'utf8')
+      const src = readText(path.join(guidesDir, f))
       const hit = firstLineEmote(src, files)
       return { file: f, base: f.replace(/\.md$/i, ''), name: guideName(f), emote: hit ? hit.file : null }
     })

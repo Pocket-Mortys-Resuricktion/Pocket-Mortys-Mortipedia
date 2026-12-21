@@ -223,3 +223,36 @@ export function trainerLevelNeeded(mortyLevel) {
   if (xp <= 0) return { level: main }
   return { level: main + 1, orLevel: main, xp: Math.round(xp) }
 }
+
+/**
+ * IV calculator with the EVs chosen by the player (Min, Max or their own numbers), worked out per stat
+ * the way ivs_calculator_beta does when EVs are given. stats/evs: { hp, atk, def, spd } (null = empty).
+ * Returns { ivs: ['5', '1-3', '?', ...] in HP/ATK/DEF/SPD order, found, missing, invalid }
+ */
+export function ivsWithEvs(m, level, stats, evs) {
+  const ivs = KEYS.map((k, i) => {
+    const v = stats[k]
+    if (v == null) return null
+    const iv = ivFor(calcs[i], v, bases(m)[i], level, evs[k] ?? 0)
+    if (Array.isArray(iv)) return iv[0] === 0 && iv[1] > 0 ? `1-${iv[1]}` : `${iv[0]}-${iv[1]}`
+    return iv != null ? String(iv) : '?'
+  })
+  const entered = ivs.filter((x) => x != null)
+  const found = entered.some((x) => x !== '?')
+  const all4 = entered.length === 4
+  const invalid = all4 && found && invalidIvs(ivs, true)
+  return { ivs, found, missing: entered.includes('?'), all4, invalid }
+}
+
+// Python's round(): halves go to the even number (2.5 -> 2, 3.5 -> 4), unlike Math.round
+const pyRound = (x) => { const f = Math.floor(x), d = x - f; return d > 0.5 ? f + 1 : d < 0.5 ? f : (f % 2 === 0 ? f : f + 1) }
+
+// base_xp_calculator_developer: a Morty's Base XP from the XP a battle gave
+export function baseXpCalculator(xpGained, yourLevel, opponentLevel) {
+  const diff = yourLevel - opponentLevel
+  const modifier = diff <= 0 ? 1.0 : diff === 1 ? 0.75 : diff === 2 ? 0.5 : diff === 3 ? 0.25 : 0.2
+  const baseXp = (xpGained * 7) / (opponentLevel * modifier)
+  const rounded = pyRound(baseXp * 2) / 2
+  const fullXp = pyRound((baseXp * opponentLevel) / 7)
+  return { diff, modifier, baseXp: rounded, fullXp }
+}

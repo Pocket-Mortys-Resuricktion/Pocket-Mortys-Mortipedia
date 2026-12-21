@@ -2,6 +2,7 @@ import { defineConfig } from 'vitepress'
 import emotes from './lib/emotes.mjs'
 import { readGuides, guideEmotePlugin } from './lib/guides.mjs'
 import { searchSections } from './lib/search.mjs'
+import { textEncodingPlugin, readText } from './lib/readtext.mjs'
 
 // On GitHub the Action fills this in automatically. Locally it uses the placeholder.
 const repo = process.env.GITHUB_REPOSITORY || 'YOUR-NAME/pm-wiki'
@@ -22,7 +23,7 @@ const guideItems = guides.map((g) => ({
 const faq = guides.find((g) => g.name.toLowerCase() === 'faq')
 // The calculators, used by the top-bar menu and the home page
 const calculators = [
-  { text: 'IV & IV finder', link: '/calculators/iv' },
+  { text: 'IV calculator', link: '/calculators/iv' },
   { text: 'Stat calculator', link: '/calculators/stats' },
   { text: 'XP calculator', link: '/calculators/xp' },
   { text: 'Disobedience calculator', link: '/calculators/disobedience' },
@@ -39,6 +40,9 @@ export default defineConfig({
   // A project site lives at /repo-name/, so the deploy Action sets BASE. Locally it is just "/".
   base,
   cleanUrls: true,
+
+  // Guides and notes saved by Windows editors as Windows-1252 still show ’ “ ” correctly (lib/readtext.mjs)
+  vite: { plugins: [textEncodingPlugin()] },
 
   markdown: {
     // :name: becomes an emote image from docs/public/assets/emotes/
@@ -79,6 +83,12 @@ export default defineConfig({
       options: {
         translations: { button: { buttonText: 'Search', buttonAriaLabel: 'Search pages and Mortys' } },
         miniSearch: { _splitIntoSections: searchSections },
+        // Same as the default, but reads the page file the way lib/readtext.mjs does
+        _render(src, env, md) {
+          const text = env.path ? readText(env.path) : src
+          const html = md.render(text, env)
+          return env.frontmatter?.search === false ? '' : html
+        },
       },
     },
     calculators,

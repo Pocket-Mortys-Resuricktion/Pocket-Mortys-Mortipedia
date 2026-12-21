@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { loadMortys } from './gamedata.mjs'
+import { readText } from './readtext.mjs'
 
 const docsDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const root = path.resolve(docsDir, '..')
@@ -51,7 +52,7 @@ export async function searchSections(file, html) {
     if (!morty) return []
     const num = String(morty.number)
     const notesFile = path.join(root, 'notes/mortys', `${morty.slug}.md`)
-    const notes = fs.existsSync(notesFile) ? fs.readFileSync(notesFile, 'utf8').replace(/[#*_`>[\]()]/g, ' ') : ''
+    const notes = fs.existsSync(notesFile) ? readText(notesFile).replace(/[#*_`>[\]()]/g, ' ') : ''
     return [{
       anchor: '',
       titles: ['Mortys', `#${num.padStart(3, '0')} ${morty.name}`],
@@ -61,7 +62,7 @@ export async function searchSections(file, html) {
   const sections = defaultSections(html)
   if (sections.length || !fs.existsSync(file)) return sections
   // No heading in the markdown: use the front matter title, if the page has one
-  const front = fs.readFileSync(file, 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)
+  const front = readText(file).match(/^---\r?\n([\s\S]*?)\r?\n---/)
   const title = front?.[1].match(/^title:\s*(.+)$/m)?.[1].trim().replace(/^['"]|['"]$/g, '')
   if (!title || /^layout:\s*home/m.test(front[1]) || rel === 'index.md') return []
   return [{ anchor: '', titles: [title], text: clearHtml(html) }]
