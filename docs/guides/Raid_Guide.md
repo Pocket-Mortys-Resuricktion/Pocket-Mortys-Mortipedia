@@ -1,7 +1,7 @@
 # Raids Guide
 Raids are events that occur every 24 days in Pocket Mortys Multiplayer where you work together with other people to defeat a Raid Boss over the course of a weekend.
 
-When an upcoming Raid has been announced, a Mysterious Spaceship will crash in Mortyland and you'll see a countdown appear in the upper left corner of the game indicating how much time until the Raid Boss emerges to fight. You can also check the countdown on the mainpage of the website.
+When an upcoming Raid has been announced, a Mysterious Spaceship will crash in Mortyland and you'll see a countdown appear in the upper left corner of the game indicating how much time until the Raid Boss emerges to fight.
 
 One the countdown expires, the Raid Boss will emerge to fight in the center of Mortyland and everyone will be given 4 :HunterPermit: Hunter Permits.
 
