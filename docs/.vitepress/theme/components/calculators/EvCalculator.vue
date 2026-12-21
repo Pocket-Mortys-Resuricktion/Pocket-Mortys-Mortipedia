@@ -6,7 +6,7 @@ import CalcMorty from './CalcMorty.vue'
 import Emote from '../Emote.vue'
 import InfoTip from '../InfoTip.vue'
 import { dimensionEmote, STAT_EMOTES } from '../../lib/emoteNames.js'
-import { evPlan, evSim, highestDaze, nearestWorkingDaze, MIN_SUGGESTED_DAZE, SEED_EV, MAX_EV } from '../../lib/calc.js'
+import { evPlan, evSim, highestDaze, nearestWorkingDaze, lowestFinish, MIN_SUGGESTED_DAZE, SEED_EV, MAX_EV } from '../../lib/calc.js'
 import { num, dec } from './num.js'
 
 const morty = ref(null)
@@ -43,33 +43,35 @@ const levels = computed(() => {
   if (s == null || s < 1 || s > 100) return { error: 'Enter your starting level (1 to 100).' }
   const N = plan.value.total
   const t = num(targetLevel.value), d = num(dazeLevel.value)
-  const lowest = () => { const r = evSim(s, N, xp, MIN_SUGGESTED_DAZE, false); return r.possible ? highestDaze(s, N, xp, r.level) : null }
+  const lowest = () => lowestFinish(s, N, xp)
+  const why = (r, who) => (r.reason === 'noXp' ? `${who} give 0 XP with this Base XP (the game rounds the XP down), so your Morty never levels up.` : `${who}, you reach level 100 before the training is done.`)
   if (s === 100) return { impossible: "A level 100 Morty can't level up, so its new EVs never show in its stats.", suggestion: null }
   if (same.value) {
     const r = evSim(s, N, xp, 0, true)
     if (r.possible) return { daze: 'same', ...r }
-    return { impossible: 'Fighting Mortys at your own level, you reach level 100 before the training is done.', suggestion: lowest() }
+    return { impossible: why(r, r.reason === 'noXp' ? 'Mortys at your level' : 'Fighting Mortys at your own level'), suggestion: lowest() }
   }
   if (t != null && (t <= s || t > 100)) return { error: `The target level has to be above your starting level (${s}) and at most 100.` }
   if (d != null && (d < 1 || d > 100)) return { error: 'The daze level has to be between 1 and 100.' }
   if (d != null) {
     const r = evSim(s, N, xp, d, false)
-    if (!r.possible) return { impossible: `Fighting level ${d} Mortys, you reach level 100 before the training is done.`, suggestion: (t != null && highestDaze(s, N, xp, t)) || nearestWorkingDaze(s, N, xp, d) }
+    if (!r.possible) return { impossible: why(r, r.reason === 'noXp' ? `Level ${d} Mortys` : `Fighting level ${d} Mortys`), suggestion: (t != null && highestDaze(s, N, xp, t)) || nearestWorkingDaze(s, N, xp, d) }
     if (t == null || r.level <= t) return { daze: d, target: t, ...r }
     const better = highestDaze(s, N, xp, t)
-    if (!better) return { impossible: `There's no way to finish by level ${t}, even fighting level ${MIN_SUGGESTED_DAZE} Mortys.`, suggestion: lowest() }
+    if (!better) return { impossible: `No daze level from ${MIN_SUGGESTED_DAZE} to 100 finishes by level ${t}.`, suggestion: lowest() }
     return { daze: d, target: t, ...r, pastTarget: true, better }
   }
   if (t != null) {
     const r = highestDaze(s, N, xp, t)
     if (r) return { target: t, ...r, picked: true }
-    return { impossible: `There's no way to finish by level ${t}, even fighting level ${MIN_SUGGESTED_DAZE} Mortys.`, suggestion: lowest() }
+    return { impossible: `No daze level from ${MIN_SUGGESTED_DAZE} to 100 finishes by level ${t}.`, suggestion: lowest() }
   }
   // Nothing entered: the lowest finish level, and the highest daze level that still gets it
   const r = lowest()
   if (r) return { ...r, picked: true, fastest: true }
-  return { impossible: `Even fighting level ${MIN_SUGGESTED_DAZE} Mortys, you reach level 100 before the training is done.`, suggestion: null }
+  return { impossible: `No daze level from ${MIN_SUGGESTED_DAZE} to 100 can finish the training from this starting level with this Base XP.`, suggestion: null }
 })
+const extra = (r) => Math.max(0, r.fought - plan.value.total)
 const dazeText = (r) => (r.daze === 'same' ? 'Your level' : `Level ${r.daze}`)
 </script>
 
@@ -128,8 +130,9 @@ const dazeText = (r) => (r.daze === 'same' ? 'Your level' : `Level ${r.daze}`)
               <div class="pm-calc-inline">
                 <div><h3>Finish level</h3><p class="pm-calc-big" id="ev-suggest">{{ levels.suggestion.level }}</p></div>
                 <div><h3>Daze Mortys at</h3><p class="pm-calc-big">{{ dazeText(levels.suggestion) }}</p></div>
-                <div><h3>Mortys to defeat</h3><p class="pm-calc-big">{{ fmt(levels.suggestion.fought) }}</p></div>
+                <div><h3>Extra Mortys</h3><p class="pm-calc-big">{{ fmt(extra(levels.suggestion)) }}</p></div>
               </div>
+              <p>Daze <strong>{{ fmt(plan.total) }}</strong> level {{ levels.suggestion.daze }} Mortys for the EVs, then <strong>{{ fmt(extra(levels.suggestion)) }}</strong> extra to reach level {{ levels.suggestion.level }}.</p>
             </template>
             <p v-else class="pm-muted">There's no daze level from {{ MIN_SUGGESTED_DAZE }} up that works from this starting level.</p>
           </template>
@@ -137,7 +140,8 @@ const dazeText = (r) => (r.daze === 'same' ? 'Your level' : `Level ${r.daze}`)
             <div class="pm-calc-inline">
               <div><h3>Finish level</h3><p class="pm-calc-big" id="ev-finish">{{ levels.level }}</p></div>
               <div><h3>Daze Mortys at</h3><p class="pm-calc-big">{{ dazeText(levels) }}</p></div>
-              <div><h3>Mortys to defeat</h3><p class="pm-calc-big">{{ fmt(levels.fought) }}</p></div>
+              <div><h3>EV dazes</h3><p class="pm-calc-big">{{ fmt(plan.total) }}</p></div>
+              <div><h3>Extra Mortys</h3><p class="pm-calc-big" id="ev-extra">{{ fmt(extra(levels)) }}</p></div>
             </div>
             <p v-if="levels.fastest">This is the lowest level you can finish EV training at. Enter a target or daze level to plan around a different one.</p>
             <p v-else-if="levels.picked">The highest daze level that finishes at or under your target of level {{ levels.target }}.</p>
@@ -150,7 +154,9 @@ const dazeText = (r) => (r.daze === 'same' ? 'Your level' : `Level ${r.daze}`)
                 <li>aim for <strong>level {{ levels.level }}</strong> instead.</li>
               </ul>
             </template>
-            <p>Your stats only show the new EVs when your Morty levels up, so keep going after the {{ fmt(plan.total) }} EV dazes until it reaches level {{ levels.level }}.</p>
+            <p v-if="extra(levels) > 0">You'll have to daze <strong>{{ fmt(extra(levels)) }}</strong> extra Mortys{{ levels.daze === 'same' ? ' at your level' : ` at level ${levels.daze}` }} after maxing EVs to reach level {{ levels.level }}.</p>
+            <p v-else>The last EV daze also levels you up to level {{ levels.level }}, so no extra Mortys are needed.</p>
+            <p class="pm-muted">Your stats only show the new EVs when your Morty levels up, which is why the plan ends on a level up.</p>
             <p v-if="useSeeds">Use <strong>{{ plan.extraSeeds.atk }}</strong> Attack, <strong>{{ plan.extraSeeds.def }}</strong> Defense and <strong>{{ plan.extraSeeds.spd }}</strong> Speed seeds.</p>
             <p class="pm-muted">Training gains {{ fmt(levels.xpGained) }} XP. Each daze adds {{ morty.name }}'s base stats as EVs, up to {{ fmt(MAX_EV) }}.</p>
           </template>

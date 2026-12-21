@@ -399,9 +399,9 @@ export const MIN_SUGGESTED_DAZE = 4
 export function evSim(startLevel, dazes, avgXp, oppLevel, same) {
   let level = startLevel, xp = xpForLevel(startLevel), gained = 0
   for (let i = 1; ; i++) {
-    if (level >= 100) return { possible: false, level, fought: i - 1, xpGained: gained }
+    if (level >= 100) return { possible: false, reason: 'max', level, fought: i - 1, xpGained: gained }
     const g = xpPerDaze(avgXp, level, same ? level : oppLevel)
-    if (g <= 0) return { possible: false, level, fought: i - 1, xpGained: gained }
+    if (g <= 0) return { possible: false, reason: 'noXp', level, fought: i - 1, xpGained: gained } // rounds down to 0 XP: never levels up
     xp += g; gained += g
     let up = false
     while (level < 100 && xp >= xpForLevel(level + 1)) { level++; up = true }
@@ -415,6 +415,15 @@ export function highestDaze(startLevel, dazes, avgXp, maxLevel) {
     if (r.possible && r.level <= maxLevel) return { daze: d, ...r }
   }
   return null
+}
+// The lowest finish level any daze level (4..100) can reach, at the highest daze level that reaches it, or null
+export function lowestFinish(startLevel, dazes, avgXp) {
+  let best = null
+  for (let d = MIN_SUGGESTED_DAZE; d <= 100; d++) {
+    const r = evSim(startLevel, dazes, avgXp, d, false)
+    if (r.possible && (!best || r.level <= best.level)) best = { daze: d, ...r }
+  }
+  return best
 }
 // The daze level (4..100) nearest to `wanted` that can finish, or null
 export function nearestWorkingDaze(startLevel, dazes, avgXp, wanted) {
