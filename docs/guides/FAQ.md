@@ -43,7 +43,7 @@
 ## Misc
 ### Q. How do I contact support?
 - You can email them (support@adultswimgames.zendesk.com) or you can use the website and submit a report: https://adultswimgames.zendesk.com/ (the website is easier in my opinion)
-### Q. Iím getting a ìDevice not compatibleî error message in Google Play Store, even though my device should be supported.
+### Q. I‚Äôm getting a ‚ÄúDevice not compatible‚Äù error message in Google Play Store, even though my device should be supported.
 - You can try clearing the app store cache, or you can download the [Pocket Mortys APK](<https://www.apkmirror.com/uploads/?appcategory=pocket-mortys>) and forcefully install it.**BE WARNED: DOWNLOAD THESE AT YOUR OWN RISK!**
 ### Q. Are there any Pocket Mortys cheat codes, glitches, hacks, or infinite money versions of the game I can use?
 - No cheat codes but you can use cheat software and automation tools. The devs do not care about their game so you won't be banned.
