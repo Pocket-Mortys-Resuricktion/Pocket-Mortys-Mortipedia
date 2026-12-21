@@ -83,6 +83,8 @@ Every `.md` file in `docs/guides/` is one page and gets a line in the Knowledge 
 
 If the first line of the file has an emote (like `# :rocktype: Rock tips` or a line with only `:rocktype:`), the first emote on that line shows next to the name in the menu and is left out of the page itself. Only emotes that have an image in `docs/public/assets/emotes/` count.
 
+Anyone can add a guide, so guide pages are made safe to edit: HTML written in a guide shows as plain text (so `<Morty name>` appears exactly as typed and can't break the build), and `{{ }}` is not run as code. Markdown and emotes work as usual.
+
 The menu's small "+ Add new page" button opens GitHub's new-file page inside `docs/guides/` with the name `New_page.md` filled in; change it to the page's name. Every guide page ends with an "Edit page" section that opens that file in GitHub's editor. The menu is built when the site starts, so while `npm run dev` is running, restart it to see a new page in the menu.
 
 ## Search and the home page

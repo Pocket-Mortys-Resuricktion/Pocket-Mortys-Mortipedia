@@ -59,10 +59,33 @@ export function readGuides() {
     .sort((a, b) => a.name.localeCompare(b.name, 'en', { numeric: true }))
 }
 
-// Turns markdown pages under guides/ into the version without the first-line emote
+const isGuide = (env) => ((env && env.relativePath) || '').replace(/\\/g, '/').startsWith('guides/')
+
+// Guide pages: takes out the first-line emote, and makes them safe for anyone to edit.
+// VitePress turns every page into a Vue template, so in a normal page a stray "<Morty name>" counts as
+// an HTML tag that never closes and stops the whole build, and "{{ }}" runs as code. In guides:
+//  - HTML written in the page is shown as plain text (so "<Morty name>" shows exactly as typed), and
+//  - the page is wrapped in v-pre, so Vue leaves "{{ }}" alone.
+// Emotes still work, because they are added after this step.
 export function guideEmotePlugin(md) {
   md.core.ruler.before('normalize', 'pm_guide_emote', (state) => {
-    const rel = (state.env && state.env.relativePath) || ''
-    if (rel.replace(/\\/g, '/').startsWith('guides/')) state.src = stripFirstLineEmote(state.src)
+    if (isGuide(state.env)) state.src = stripFirstLineEmote(state.src)
+  })
+  md.core.ruler.push('pm_guide_plain_html', (state) => {
+    if (!isGuide(state.env)) return
+    const asText = (t) => { t.type = 'text'; t.tag = ''; t.content = t.content.replace(/\n$/, '') }
+    for (const t of state.tokens) {
+      if (t.type === 'html_block') { t.type = 'paragraph_open'; t.tag = 'p'; const txt = new state.Token('inline', '', 0); txt.content = t.content; txt.children = [Object.assign(new state.Token('text', '', 0), { content: t.content.trim() })]; t._pmText = txt }
+      if (t.type === 'inline' && t.children) for (const c of t.children) if (c.type === 'html_inline') asText(c)
+    }
+    // an HTML block becomes a paragraph of plain text
+    const out = []
+    for (const t of state.tokens) {
+      if (t._pmText) { out.push(t, t._pmText, new state.Token('paragraph_close', 'p', -1)); delete t._pmText }
+      else out.push(t)
+    }
+    const open = new state.Token('html_block', '', 0); open.content = '<div v-pre>\n'
+    const close = new state.Token('html_block', '', 0); close.content = '</div>\n'
+    state.tokens = [open, ...out, close]
   })
 }
