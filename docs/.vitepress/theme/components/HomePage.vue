@@ -1,6 +1,6 @@
 <script setup>
 import { ref, onMounted, computed } from 'vue'
-import { useRouter, withBase } from 'vitepress'
+import { useRouter, useData, withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortySearch from './MortySearch.vue'
 import MortyImg from './MortyImg.vue'
@@ -8,6 +8,8 @@ import TypeChip from './TypeChip.vue'
 import RarityTag from './RarityTag.vue'
 
 const router = useRouter()
+// The calculators list and the FAQ page come from config.mjs (faqLink is empty until docs/guides/FAQ.md exists)
+const { theme } = useData()
 const picks = ref(mortys.slice(0, 8))
 const count = (key, value) => mortys.filter((m) => m[key] === value).length
 const types = computed(() => ['Rock', 'Paper', 'Scissors', 'Normal'].map((t) => ({ t, n: count('type', t) })))
@@ -33,6 +35,27 @@ onMounted(shuffle)
       <div class="pm-hero-actions">
         <a class="pm-btn pm-btn-main" :href="withBase('/mortys/')">Browse all Mortys</a>
         <button class="pm-btn" type="button" @click="randomMorty">Random Morty</button>
+      </div>
+    </section>
+
+    <section class="pm-section pm-explore">
+      <a class="pm-explore-card" :href="withBase('/mortys/')">
+        <h2>Morty database</h2>
+        <p class="pm-muted">Stats, attacks, evolutions and where to find all {{ mortys.length }} Mortys.</p>
+      </a>
+      <div class="pm-explore-card">
+        <h2>Calculators</h2>
+        <ul class="pm-explore-list">
+          <li v-for="c in theme.calculators" :key="c.link"><a :href="withBase(c.link)">{{ c.text }}</a></li>
+        </ul>
+      </div>
+      <a v-if="theme.faqLink" class="pm-explore-card" :href="withBase(theme.faqLink)">
+        <h2>FAQ</h2>
+        <p class="pm-muted">Answers to common questions about the game.</p>
+      </a>
+      <div v-else class="pm-explore-card is-disabled" aria-disabled="true">
+        <h2>FAQ</h2>
+        <p class="pm-muted">Coming soon.</p>
       </div>
     </section>
 

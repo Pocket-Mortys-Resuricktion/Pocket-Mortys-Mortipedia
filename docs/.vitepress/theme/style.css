@@ -20,6 +20,7 @@
   --t-Paper-fg: #245f9e;  --t-Paper-bg: #dce8f6;
   --t-Scissors-fg: #a52a47; --t-Scissors-bg: #f7dce2;
   --r-Common: #245f9e; --r-Rare: #1f8a4c; --r-Epic: #9a7400; --r-Exotic: #7340ae;
+  --pm-link: #1a62d6; --pm-link-hover: #1450b0;
 }
 .dark {
   --pm-ink: #e6ede9;
@@ -38,6 +39,7 @@
   --t-Paper-fg: #92bff2;  --t-Paper-bg: #20324a;
   --t-Scissors-fg: #f2909f; --t-Scissors-bg: #422230;
   --r-Common: #92bff2; --r-Rare: #6fd29a; --r-Epic: #f0cf5a; --r-Exotic: #c4a0f2;
+  --pm-link: #6aa8ff; --pm-link-hover: #93c0ff;
 }
 
 body { font-feature-settings: 'tnum' 1; }
@@ -61,7 +63,7 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-btn:hover { border-color: var(--vp-c-brand-1); }
 .pm-btn-main { background: var(--vp-c-brand-1); border-color: var(--vp-c-brand-1); color: #fff; }
 .dark .pm-btn-main { color: #0e1a16; }
-.pm-link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--vp-c-brand-1); cursor: pointer; text-decoration: underline; }
+.pm-link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--pm-link); cursor: pointer; text-decoration: underline; }
 .pm-input { height: 40px; padding: 0 12px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); color: var(--pm-ink); font: inherit; }
 .pm-wrap :focus-visible { outline: 2px solid var(--vp-c-brand-2); outline-offset: 2px; }
 
@@ -119,7 +121,7 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-table .pm-num { text-align: right; font-variant-numeric: tabular-nums; }
 .pm-table th.is-name, .pm-table td.is-name { position: sticky; left: 0; background: var(--pm-card); z-index: 1; }
 .pm-table th.is-name { background: var(--pm-soft); }
-.pm-namecell { display: flex; align-items: center; gap: 10px; font-weight: 650; color: var(--pm-ink); min-width: 150px; }
+.pm-namecell { display: flex; align-items: center; gap: 10px; font-weight: 650; color: var(--pm-link); min-width: 150px; }
 .pm-empty { padding: 24px; text-align: center; color: var(--pm-muted); }
 
 /* Morty page */
@@ -191,7 +193,9 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-chain-note { margin: 14px 0 0; }
 
 /* Emotes written as :name: in markdown pages */
-.pm-emote { display: inline; height: 1.5em; width: auto; vertical-align: -0.35em; margin: 0 0.1em; }
+/* max-width: none: VitePress gives every img max-width: 100%, which can squash an emote to nothing
+   (or let it spill over the next column) inside tables and flex rows, as on phones */
+.pm-emote { display: inline; height: 1.5em; width: auto; max-width: none; flex: none; vertical-align: -0.35em; margin: 0 0.1em; }
 
 /* Morty page layout. Phones: one column (heading, sidebar, rest of the page).
    Wide screens: a sidebar with the picture, game mode, information and base stats. */
@@ -226,7 +230,7 @@ body { font-feature-settings: 'tnum' 1; }
 .pm-gender .pm-emote { margin: 0; vertical-align: 0; }
 
 /* Morty icons on the Morty list */
-.pm-icon { width: 36px; height: 36px; object-fit: contain; flex: none; }
+.pm-icon { width: 36px; height: 36px; max-width: none; object-fit: contain; flex: none; }
 
 /* Archive notice on the home page */
 .pm-archive-note { margin: 0 0 22px; padding: 10px 14px; max-width: 40em; border: 1px solid var(--pm-line); border-left: 4px solid var(--vp-c-brand-1); border-radius: 8px; background: var(--pm-card); }
@@ -303,3 +307,72 @@ dd.pm-with-emote, td.pm-with-emote { display: flex; }
 /* Multiplayer "Where found" list */
 .pm-where { margin: 0; padding: 0; list-style: none; }
 .pm-where li { padding: 5px 0; border-bottom: 1px solid var(--pm-line); }
+
+/* Text links are blue so they stand out as clickable (buttons and cards keep their own look) */
+.vp-doc a, .pm-wrap p a, .pm-wrap dd a, .pm-wrap li > a:only-child:not([class]), .pm-calc-picked a, .pm-guide-edit a { color: var(--pm-link); }
+.vp-doc a:hover, .pm-wrap p a:hover, .pm-wrap dd a:hover, .pm-calc-picked a:hover, .pm-guide-edit a:hover, .pm-namecell:hover { color: var(--pm-link-hover); }
+.pm-wrap a.pm-btn, .pm-wrap a.pm-navbtn, .pm-wrap a.pm-pick { color: var(--pm-ink); }
+.pm-wrap a.pm-btn-main { color: #fff; }
+
+/* Phones: the Morty name column in the All Mortys table scrolls with the rest instead of staying pinned */
+@media (max-width: 767px) {
+  .pm-table th.is-name, .pm-table td.is-name { position: static; }
+}
+
+/* Attacks table: keep the Type column's emote and text from running into the Target column */
+.pm-attacks td { padding-right: 14px; }
+.pm-attacks .pm-act > * { flex: none; }
+
+/* Top-bar menus (Database, Calculators, Knowledge & Guides) look like buttons that open a list */
+.VPNavBarMenu .VPNavBarMenuGroup > .button { height: 34px; margin: calc((var(--vp-nav-height) - 34px) / 2) 3px; padding: 0 8px 0 12px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); }
+.VPNavBarMenu .VPNavBarMenuGroup > .button:hover, .VPNavBarMenu .VPNavBarMenuGroup > .button[aria-expanded='true'] { border-color: var(--vp-c-brand-1); }
+.VPNavBarMenu .VPNavBarMenuGroup > .button .text-icon { margin-left: 6px; width: 14px; height: 14px; }
+.VPNavScreenMenu .VPNavScreenMenuGroup { border-bottom: 0; margin: 8px 0; }
+.VPNavScreenMenu .VPNavScreenMenuGroup > .button { padding: 10px 14px; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); }
+.VPNavScreenMenu .VPNavScreenMenuGroup > .items { padding-left: 6px; }
+.pm-nav-emote { height: 1.25em; margin: 0 6px 0 0; vertical-align: -0.25em; }
+.pm-nav-add { display: inline-block; padding: 2px 10px; border: 1px solid var(--pm-line); border-radius: 999px; font-size: 0.82rem; font-weight: 600; }
+
+/* "Edit page" at the bottom of every Knowledge & Guides page */
+.pm-guide-edit { margin-top: 48px; padding-top: 16px; border-top: 1px solid var(--pm-line); }
+.pm-guide-edit h2 { margin: 0 0 6px; font-size: 1.1rem; border: 0; padding: 0; }
+.pm-guide-edit p { margin: 0; }
+
+/* Calculators */
+.pm-calc { margin-top: 18px; }
+.pm-calc-mode { max-width: 360px; }
+.pm-calc-intro { margin: 0 0 14px; max-width: 44em; }
+.pm-calc-form { display: flex; flex-direction: column; gap: 16px; }
+.pm-calc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.pm-calc-grid label { display: flex; flex-direction: column; gap: 4px; }
+.pm-calc-grid .pm-input { width: 100%; }
+.pm-calc-label { font-size: 0.85rem; font-weight: 600; color: var(--pm-muted); }
+.pm-calc-morty { display: flex; flex-direction: column; gap: 6px; }
+.pm-calc-picked { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.pm-calc-chips { display: flex; gap: 8px; align-items: center; margin: 4px 0; }
+.pm-calc-bases { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.88rem; }
+.pm-calc-more summary { cursor: pointer; font-weight: 600; margin-bottom: 10px; }
+.pm-calc-result h2 { font-size: 1.25rem; margin-bottom: 10px; }
+.pm-calc-result h3 { font-size: 1rem; margin: 16px 0 8px; }
+.pm-calc-ivs { border-collapse: collapse; margin: 0 0 10px; display: table; }
+.pm-calc-ivs th, .pm-calc-ivs td { padding: 6px 14px; border: 1px solid var(--pm-line); text-align: center; background: transparent; }
+.pm-calc-ivs td { font-size: 1.15rem; font-weight: 700; }
+.pm-calc-split td { font-size: 1rem; font-weight: 600; }
+.pm-calc-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
+.pm-calc-list dt { font-weight: 600; }
+.pm-calc-list dd { margin: 0; }
+.pm-calc-warn { font-weight: 700; color: var(--t-Scissors-fg); }
+.pm-calc-note { font-size: 0.85rem; margin: 10px 0 0; }
+.pm-calc-answer { font-size: 1.1rem; margin: 0; }
+.pm-calc-result { min-height: 64px; }
+
+/* Home page: Morty database, Calculators and FAQ cards */
+.pm-explore { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.pm-wrap .pm-explore-card { display: block; padding: 18px 20px; border: 1px solid var(--pm-line); border-radius: 12px; background: var(--pm-card); color: var(--pm-ink); text-decoration: none; }
+.pm-wrap a.pm-explore-card:hover { border-color: var(--vp-c-brand-1); }
+.pm-explore-card h2 { font-size: 1.2rem; margin: 0 0 6px; }
+.pm-explore-card p { margin: 0; }
+.pm-explore-card.is-disabled { opacity: 0.6; }
+.pm-explore-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.pm-explore-list a { color: var(--pm-link); }
+.pm-explore-list a:hover { color: var(--pm-link-hover); }

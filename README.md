@@ -14,6 +14,8 @@ The wiki is made of plain files. Every Morty page is built automatically from th
 | `docs/public/assets/MortyBack/` | Back pictures, named like `MortyAcidRainBack.png`. Tapping the front picture on a Morty page shows the back. | Add images here. |
 | `docs/public/assets/OverworldSprites/` | Walking sprites in `Down/`, `Side/` and `Up/`, named like `MortyAcePilotDown_1.png`. Any number of frames works. | Add images here. |
 | `docs/public/assets/emotes/` | Small images used as emotes, including `male.png`, `female.png` and every Morty icon. | Add images here. |
+| `docs/guides/` | Knowledge & Guides pages, one `.md` file per page. | Yes, add and edit pages. |
+| `docs/calculators/` | The calculator pages. The maths is in `docs/.vitepress/theme/lib/calc.js`. | Rarely. |
 | `notes/mortys/` | Optional extra notes for a Morty, one file per Morty, e.g. `051-stray-cat-morty.md`. | Yes, write whatever you like in Markdown. |
 | `docs/.vitepress/config.mjs` | Site name and the top-bar dropdown menus. | Rarely. |
 | `docs/.vitepress/lib/gamedata.mjs` | The code that turns the raw JSON into readable data. | Only when the game's data format changes. |
@@ -73,6 +75,24 @@ The site also uses some emotes by name:
 - **Other labels:** `hpstat`, `attackstat`, `defensestat`, `speedstat` (base stats), `badge` (badge requirement), `xp` (Base XP), `evolve` (number to evolve), `shiny` and `pulsing` (the effect buttons), and one per dimension: `mortyland`, `plumbuboprime51b`, `mortopia`, `gfmortanic`, `animedimension`, `anatomypark`, `froopyland`.
 - **Morty icons:** the Morty list shows each Morty's icon, named as the 3-digit number plus the English name with a final " Morty" dropped and spaces and punctuation removed. So `001Morty.png` is Default Morty, `564PocketSized.png` is Pocket Sized Morty and `475MrStabby.png` is Mr. Stabby Morty. Punctuation in the file name doesn't matter, so `323MortyJr..png` and `366Beth'sPet.png` work too. A Morty with no icon file shows its front picture instead, or its number if it has no picture either.
 
+## Knowledge & Guides pages
+
+Every `.md` file in `docs/guides/` is one page and gets a line in the Knowledge & Guides menu. The file name is the menu name, with underscores turned into spaces: `How_to_get_shinies.md` shows as "How to get shinies". The menu is sorted by name.
+
+If the first line of the file has an emote (like `# :rocktype: Rock tips` or a line with only `:rocktype:`), the first emote on that line shows next to the name in the menu and is left out of the page itself. Only emotes that have an image in `docs/public/assets/emotes/` count.
+
+The menu's small "+ Add new page" button opens GitHub's new-file page inside `docs/guides/` with the name `New_page.md` filled in; change it to the page's name. Every guide page ends with an "Edit page" section that opens that file in GitHub's editor. The menu is built when the site starts, so while `npm run dev` is running, restart it to see a new page in the menu.
+
+## Search and the home page
+
+The search box in the top bar finds every page (guides, calculators, All Mortys) and every Morty by name, number, type or rarity, including its notes. It is VitePress's built-in search; `docs/.vitepress/lib/search.mjs` adds the Morty pages to it, because they are made from the game data and have no file of their own.
+
+The home page links to the Morty database, each calculator and the FAQ. The FAQ card links to `docs/guides/FAQ.md` (capitals don't matter) and shows "Coming soon" until that file exists.
+
+## Calculators
+
+The Calculators menu has IV & IV finder, Stat calculator, XP calculator and Disobedience calculator, worked out the same way as the beta mortyBot's `ivs_calculator_beta`, `ivs_predictor_calculator_beta`, `stats_calculator_beta`, `xp_calculator_developer` and `obedience_calculator_beta`. They use the wiki's base stats, which are the same as the bot's stats CSV. The EV and Damage calculator pages say "Coming soon" for now. The maths is in `docs/.vitepress/theme/lib/calc.js`.
+
 ## Put it on GitHub (private) and publish later
 
 1. Unzip this folder, then create a new **private** repository on github.com. Don't tick "add a README". The repository name becomes part of the site address.
@@ -92,4 +112,4 @@ The top bar has a "Download the official assets" link to the Asset Bundle Viewer
 
 ## Not built yet
 
-Attacks, items and other database pages, the calculators, "where found" information for Mortys that do not spawn in the wild (capsules, raids and so on), and the guides. The top-bar menu in `config.mjs` is where new sections get added.
+Attacks, items and other database pages, and the EV and Damage calculators. The top-bar menu in `config.mjs` is where new sections get added.

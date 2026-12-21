@@ -4,7 +4,9 @@ import { useRouter, withBase } from 'vitepress'
 import { data as mortys } from '../../../data/mortys.data.js'
 import MortyImg from './MortyImg.vue'
 
-defineProps({ large: Boolean, placeholder: { type: String, default: 'Search by name or number' } })
+// select: pick a Morty for a calculator instead of opening its page (sends a "pick" event)
+const props = defineProps({ large: Boolean, select: Boolean, placeholder: { type: String, default: 'Search by name or number' } })
+const emit = defineEmits(['pick'])
 
 const router = useRouter()
 const q = ref('')
@@ -27,7 +29,8 @@ function go(m) {
   if (!m) return
   open.value = false
   q.value = ''
-  router.go(withBase(`/mortys/${m.slug}`))
+  if (props.select) emit('pick', m)
+  else router.go(withBase(`/mortys/${m.slug}`))
 }
 function onKey(e) {
   if (e.key === 'ArrowDown') { active.value = Math.min(active.value + 1, results.value.length - 1); e.preventDefault() }
