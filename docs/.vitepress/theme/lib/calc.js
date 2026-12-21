@@ -331,13 +331,22 @@ export function attackDamage(a, att, def, buffs) {
       }
       if (self) { totalSelf.min += out.min; totalSelf.max += out.max }
       else { total.min += out.min; total.max += out.max; total.critMin += out.critMin; total.critMax += out.critMax }
-    } else if (e.kind === 'poison' && target.hp > 0) {
-      out.poison = Math.max(1, Math.floor(f(target.hp / 10))) // a tenth of max HP each turn, at least 1
+    } else if (e.kind === 'poison') {
+      // The user's multiplayer rule: a tenth of max HP, rounded up, at the end of the turn (campaign's
+      // ApplyPoisonDamage rounds down instead). Counted in the totals as one turn's poison.
+      if (!(target.hp > 0)) { out.needHp = true; return out }
+      out.poison = Math.max(1, Math.ceil(target.hp / 10))
+      if (self) { totalSelf.min += out.poison; totalSelf.max += out.poison }
+      else { total.min += out.poison; total.max += out.poison; total.critMin += out.poison; total.critMax += out.poison }
     }
     return out
   })
   return { actions, total, totalSelf, critChance }
 }
+
+// Attacks the damage calculator lists: ones that do damage (a hit, an absorb or poison)
+export const doesDamage = (a) => a.effects.some((e) => e.kind === 'hit' || e.kind === 'absorb' || e.kind === 'poison')
+export const RAID_BOSS = { hp: 30860800, def: 433, level: 100 }
 
 // ---------------------------------------------------------------------------------------------
 // EV training calculator.

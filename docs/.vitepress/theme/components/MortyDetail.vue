@@ -273,7 +273,8 @@ const notesLink = computed(() => {
             <template v-for="(s, i) in p.chain" :key="s.slug">
               <li class="pm-chain-step" :class="{ current: s.slug === p.slug }">
                 <a :href="withBase(`/mortys/${s.slug}`)" :aria-current="s.slug === p.slug ? 'page' : undefined">
-                  <MortyImg :image="s.image" :image-box="s.imageBox" :number="s.number" :name="s.name" :size="72" />
+                  <MortyImg class="pm-chain-big" :image="s.image" :image-box="s.imageBox" :number="s.number" :name="s.name" :size="72" />
+                  <MortyImg class="pm-chain-small" :image="s.image" :image-box="s.imageBox" :number="s.number" :name="s.name" :size="44" />
                   <strong>{{ s.name }}</strong>
                   <span class="pm-muted">#{{ pad(s.number) }}</span>
                 </a>

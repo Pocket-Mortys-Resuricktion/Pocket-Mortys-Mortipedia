@@ -6,7 +6,7 @@ import CalcMorty from './CalcMorty.vue'
 import Emote from '../Emote.vue'
 import InfoTip from '../InfoTip.vue'
 import { typeEmote } from '../../lib/emoteNames.js'
-import { attackDamage, NA_MULTIPLIERS } from '../../lib/calc.js'
+import { attackDamage, NA_MULTIPLIERS, doesDamage, RAID_BOSS } from '../../lib/calc.js'
 import { num, dec } from './num.js'
 
 const attacker = ref(null)
@@ -15,21 +15,31 @@ const att = ref({ level: '', atk: '', def: '', hp: '' })
 const dfd = ref({ level: '', def: '', hp: '' })
 const buffs = ref({ atkStep: 0, crit: '', cmc: '', na: 0 })
 const defStep = ref(0)
+const defType = ref('Normal') // used when no defending Morty is picked
+const TYPES = ['Normal', 'Rock', 'Paper', 'Scissors']
+const raid = ref(false)
+let beforeRaid = null
+watch(raid, (on) => {
+  if (on) { beforeRaid = { ...dfd.value }; dfd.value = { level: String(RAID_BOSS.level), def: String(RAID_BOSS.def), hp: String(RAID_BOSS.hp) } }
+  else if (beforeRaid) { dfd.value = beforeRaid; beforeRaid = null }
+})
 const attackId = ref('')
 const STEPS = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
 const stepLabel = (s) => (s > 0 ? `+${s}` : String(s))
 
 // The attacker's own attacks first (by unlock level), then every attack
-const allAttacks = Object.entries(calc.attacks).map(([id, a]) => ({ id, ...a })).sort((a, b) => a.name.localeCompare(b.name))
-const ownAttacks = computed(() => (attacker.value ? (calc.mortyAttacks[attacker.value.number] || []).map(([id, lvl]) => ({ id, lvl, ...calc.attacks[id] })).filter((a) => a.name) : []))
+// Only attacks that do damage (including poison) are listed
+const allAttacks = Object.entries(calc.attacks).map(([id, a]) => ({ id, ...a })).filter((a) => a.name && doesDamage(a)).sort((a, b) => a.name.localeCompare(b.name))
+const ownAttacks = computed(() => (attacker.value ? (calc.mortyAttacks[attacker.value.number] || []).map(([id, lvl]) => ({ id, lvl, ...calc.attacks[id] })).filter((a) => a.name && doesDamage(a)) : []))
 watch(attacker, () => { if (ownAttacks.value.length && !ownAttacks.value.some((a) => a.id === attackId.value)) attackId.value = ownAttacks.value[0].id })
 const attack = computed(() => calc.attacks[attackId.value] || null)
 const hitsSelf = computed(() => attack.value?.effects.some((e) => e.self && (e.kind === 'hit' || e.kind === 'absorb')))
 
 const STAT_NAMES = { Attack: 'Attack', Defence: 'Defense', Speed: 'Speed', Accuracy: 'Accuracy', Evade: 'Evasion', Crit: 'Crit chance', Current_move_crit: 'Next attack crit', Next_attack: 'Next attack' }
-function actionLabel(x) {
-  if (x.kind === 'hit') return `${attack.value.type} hit, power ${x.power}`
-  if (x.kind === 'absorb') return `Absorb, power ${x.power}, heals ${Math.round(x.percent * 100)}%`
+const pctOf = (n, hp) => (hp > 0 ? `${((n / hp) * 100).toFixed(n / hp < 0.01 ? 3 : 1)}%` : '')
+function effectTitle(x) {
+  if (x.kind === 'hit') return 'Hit'
+  if (x.kind === 'absorb') return 'Absorb'
   if (x.kind === 'poison') return 'Poison'
   if (x.kind === 'paralyse') return 'Paralyze'
   if (x.kind === 'stat') return `${STAT_NAMES[x.stat] || x.stat} ${x.power > 0 ? '+' : ''}${x.power}`
@@ -39,21 +49,22 @@ function actionLabel(x) {
 const hint = computed(() => {
   if (!attack.value) return 'Pick the attack to use.'
   if (num(att.value.level) == null || num(att.value.atk) == null) return "Enter the attacker's level and Attack stat."
-  if (!defender.value) return 'Pick the defending Morty.'
   if (num(dfd.value.level) == null || !(num(dfd.value.def) > 0)) return "Enter the defender's level and Defense stat."
   return ''
 })
 const result = computed(() => {
   if (hint.value) return null
   const a = { level: num(att.value.level), atk: num(att.value.atk), def: num(att.value.def), hp: num(att.value.hp), type: attacker.value?.type || 'Normal', defStep: 0 }
-  const d = { level: num(dfd.value.level), def: num(dfd.value.def), hp: num(dfd.value.hp), type: defender.value.type, defStep: defStep.value }
+  const dType = defender.value?.type || defType.value
+  const d = { level: num(dfd.value.level), def: num(dfd.value.def), hp: num(dfd.value.hp), type: dType, defStep: defStep.value }
   return attackDamage(attack.value, a, d, { atkStep: buffs.value.atkStep, crit: dec(buffs.value.crit) || 0, cmc: dec(buffs.value.cmc) || 0, na: buffs.value.na })
 })
-const pct = (n) => (num(dfd.value.hp) > 0 ? ` (${Math.round((n / num(dfd.value.hp)) * 100)}%)` : '')
 const range = (a, b) => (a === b ? String(a) : `${a}-${b}`)
+const fmt = (n) => n.toLocaleString('en-US')
 function clear() {
   att.value = { level: '', atk: '', def: '', hp: '' }; dfd.value = { level: '', def: '', hp: '' }
   buffs.value = { atkStep: 0, crit: '', cmc: '', na: 0 }; defStep.value = 0
+  attacker.value = null; defender.value = null; defType.value = 'Normal'; beforeRaid = null; raid.value = false
 }
 </script>
 
@@ -61,22 +72,11 @@ function clear() {
   <div class="pm-calc">
     <div class="pm-calc-split pm-calc-pair">
       <section class="pm-calc-box">
-        <h2>Attacker</h2>
+        <h2>Attacking Morty</h2>
         <CalcMorty v-model="attacker" />
+        <p class="pm-muted pm-calc-msg">Picking a Morty is optional. It puts its own attacks at the top of the list.</p>
         <div class="pm-calc-row"><label class="pm-calc-label" for="dm-al">Level:</label><input id="dm-al" v-model="att.level" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" max="100" /></div>
         <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-aa"><Emote name="attackstat" />Attack:</label><input id="dm-aa" v-model="att.atk" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" /></div>
-        <div class="pm-calc-row">
-          <label class="pm-calc-label" for="dm-atk">Attack used:</label>
-          <select id="dm-atk" v-model="attackId" class="pm-input">
-            <option value="" disabled>Pick an attack</option>
-            <optgroup v-if="ownAttacks.length" :label="`${attacker.name}'s attacks`">
-              <option v-for="a in ownAttacks" :key="'o' + a.id" :value="a.id">{{ a.name }} (level {{ a.lvl }})</option>
-            </optgroup>
-            <optgroup label="All attacks">
-              <option v-for="a in allAttacks" :key="a.id" :value="a.id">{{ a.name }}</option>
-            </optgroup>
-          </select>
-        </div>
         <div class="pm-calc-row">
           <label class="pm-calc-label pm-with-emote" for="dm-ab"><Emote name="buff" />Attack buff:</label>
           <select id="dm-ab" v-model.number="buffs.atkStep" class="pm-input pm-calc-num"><option v-for="s in STEPS" :key="s" :value="s">{{ stepLabel(s) }}</option></select>
@@ -106,49 +106,86 @@ function clear() {
       </section>
 
       <section class="pm-calc-box">
-        <h2>Defender</h2>
+        <h2>Defending Morty</h2>
+        <label class="pm-calc-check"><input id="dm-raid" v-model="raid" type="checkbox" /> Raid boss
+          <InfoTip :text="`Fills in a raid boss's HP (${RAID_BOSS.hp.toLocaleString('en-US')}) and Defense (${RAID_BOSS.def}) and locks them. The level starts at ${RAID_BOSS.level}, and you can change it.`"><span class="pm-calc-info" aria-hidden="true">ℹ</span><span class="pm-sr">About Raid boss</span></InfoTip></label>
         <CalcMorty v-model="defender" />
+        <div v-if="!defender" class="pm-calc-row">
+          <label class="pm-calc-label" for="dm-dt">Type:</label>
+          <select id="dm-dt" v-model="defType" class="pm-input pm-calc-num"><option v-for="t in TYPES" :key="t" :value="t">{{ t }}</option></select>
+        </div>
         <div class="pm-calc-row"><label class="pm-calc-label" for="dm-dl">Level:</label><input id="dm-dl" v-model="dfd.level" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" max="100" /></div>
-        <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-dd"><Emote name="defensestat" />Defense:</label><input id="dm-dd" v-model="dfd.def" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" /></div>
+        <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-dd"><Emote name="defensestat" />Defense:</label><input id="dm-dd" v-model="dfd.def" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" :disabled="raid" /></div>
         <div class="pm-calc-row">
           <label class="pm-calc-label pm-with-emote" for="dm-db"><Emote name="buff" />Defense buff:</label>
           <select id="dm-db" v-model.number="defStep" class="pm-input pm-calc-num"><option v-for="s in STEPS" :key="s" :value="s">{{ stepLabel(s) }}</option></select>
         </div>
-        <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-dh"><Emote name="hpstat" />HP:</label><input id="dm-dh" v-model="dfd.hp" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" placeholder="optional" /></div>
-        <div class="pm-calc-actions"><button type="button" class="pm-btn" @click="clear">Clear</button></div>
+        <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-dh"><Emote name="hpstat" />HP:</label><input id="dm-dh" v-model="dfd.hp" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" placeholder="optional" :disabled="raid" /></div>
       </section>
     </div>
 
-    <section class="pm-calc-box pm-calc-embed pm-calc-results" aria-live="polite">
-      <p v-if="hint" class="pm-muted">{{ hint }}</p>
+    <section class="pm-calc-box pm-calc-attackused">
+      <h2>Attack used</h2>
+      <div class="pm-calc-row">
+        <label class="pm-calc-label" for="dm-atk">Attack:</label>
+        <select id="dm-atk" v-model="attackId" class="pm-input">
+          <option value="" disabled>Pick an attack</option>
+          <optgroup v-if="ownAttacks.length" :label="`${attacker.name}'s attacks`">
+            <option v-for="a in ownAttacks" :key="'o' + a.id" :value="a.id">{{ a.name }} (level {{ a.lvl }})</option>
+          </optgroup>
+          <optgroup label="All attacks">
+            <option v-for="a in allAttacks" :key="a.id" :value="a.id">{{ a.name }}</option>
+          </optgroup>
+        </select>
+      </div>
+      <p class="pm-muted pm-calc-msg">Only attacks that do damage are listed, including ones that poison.</p>
+      <div class="pm-calc-actions"><button type="button" class="pm-btn" @click="clear">Clear</button></div>
+    </section>
+
+    <section class="pm-calc-results" aria-live="polite">
+      <p v-if="hint" class="pm-calc-box pm-muted">{{ hint }}</p>
       <template v-else>
-        <h3 class="pm-with-emote"><Emote :name="typeEmote(attack.type)" />{{ attack.name }}</h3>
-        <div class="pm-table-wrap pm-calc-dmgwrap">
-          <table class="pm-calc-dmg">
-            <thead><tr><th>Action</th><th>Target</th><th>Damage</th><th>Crit damage</th><th>Accuracy</th></tr></thead>
-            <tbody>
-              <tr v-for="(x, i) in result.actions" :key="i">
-                <td>{{ actionLabel(x) }}<span v-if="x.stops" class="pm-muted"> (stops the attack if it misses)</span></td>
-                <td>{{ x.self ? 'Attacker' : 'Defender' }}</td>
-                <td>
-                  <template v-if="x.missing"><span class="pm-muted">Enter the attacker's Defense</span></template>
-                  <template v-else-if="x.min != null">{{ range(x.min, x.max) }}{{ x.self ? '' : pct(x.max) }}<span v-if="x.healMin != null" class="pm-muted">, heals {{ range(x.healMin, x.healMax) }}</span></template>
-                  <template v-else-if="x.poison != null">{{ x.poison }} each turn</template>
-                  <template v-else>-</template>
-                </td>
-                <td>{{ x.critMin != null ? range(x.critMin, x.critMax) : '-' }}</td>
-                <td>{{ Math.round(x.accuracy * 100) }}%</td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="pm-calc-totals">
+          <div class="pm-calc-box pm-calc-embed">
+            <h3>Total damage to enemy</h3>
+            <dl class="pm-calc-kv">
+              <dt>Min damage</dt><dd>{{ fmt(result.total.min) }}<span class="pm-muted"> {{ pctOf(result.total.min, num(dfd.hp)) }}</span></dd>
+              <dt>Max damage</dt><dd>{{ fmt(result.total.max) }}<span class="pm-muted"> {{ pctOf(result.total.max, num(dfd.hp)) }}</span></dd>
+              <dt>Min damage (critical)</dt><dd>{{ fmt(result.total.critMin) }}<span class="pm-muted"> {{ pctOf(result.total.critMin, num(dfd.hp)) }}</span></dd>
+              <dt>Max damage (critical)</dt><dd>{{ fmt(result.total.critMax) }}<span class="pm-muted"> {{ pctOf(result.total.critMax, num(dfd.hp)) }}</span></dd>
+              <dt>Crit chance</dt><dd>{{ Math.round(result.critChance * 100) }}%</dd>
+            </dl>
+          </div>
+          <div v-if="hitsSelf || result.totalSelf.max" class="pm-calc-box pm-calc-embed">
+            <h3>Total damage to self</h3>
+            <dl class="pm-calc-kv">
+              <dt>Min damage</dt><dd>{{ fmt(result.totalSelf.min) }}<span class="pm-muted"> {{ pctOf(result.totalSelf.min, num(att.hp)) }}</span></dd>
+              <dt>Max damage</dt><dd>{{ fmt(result.totalSelf.max) }}<span class="pm-muted"> {{ pctOf(result.totalSelf.max, num(att.hp)) }}</span></dd>
+            </dl>
+            <p class="pm-muted pm-calc-note">A Morty never lands a critical hit on itself.</p>
+          </div>
         </div>
-        <div class="pm-calc-inline">
-          <div><h3>Total if every hit lands</h3><p class="pm-calc-big">{{ range(result.total.min, result.total.max) }}{{ pct(result.total.max) }}</p></div>
-          <div><h3>Total with crits</h3><p class="pm-calc-big">{{ range(result.total.critMin, result.total.critMax) }}</p></div>
-          <div><h3>Crit chance</h3><p class="pm-calc-big">{{ Math.round(result.critChance * 100) }}%</p></div>
+        <div class="pm-calc-effects">
+          <div v-for="(x, i) in result.actions" :key="i" class="pm-calc-box pm-calc-effect">
+            <h3>Effect {{ i + 1 }}: {{ effectTitle(x) }}</h3>
+            <dl class="pm-calc-kv">
+              <dt>Type</dt><dd class="pm-with-emote"><Emote :name="typeEmote(attack.type)" />{{ attack.type }}</dd>
+              <dt>Target</dt><dd>{{ x.self ? 'Self' : 'Enemy' }}</dd>
+              <template v-if="x.kind === 'hit' || x.kind === 'absorb'"><dt>Power</dt><dd>{{ x.power }}</dd></template>
+              <dt>Accuracy</dt><dd>{{ Math.round(x.accuracy * 100) }}%</dd>
+              <template v-if="x.missing"><dt>Damage</dt><dd class="pm-muted">Enter the attacker's Defense</dd></template>
+              <template v-else-if="x.min != null">
+                <dt>Min damage</dt><dd>{{ fmt(x.min) }}</dd>
+                <dt>Max damage</dt><dd>{{ fmt(x.max) }}</dd>
+                <template v-if="x.critMin != null"><dt>Min damage (critical)</dt><dd>{{ fmt(x.critMin) }}</dd><dt>Max damage (critical)</dt><dd>{{ fmt(x.critMax) }}</dd></template>
+                <template v-if="x.healMin != null"><dt>Heals</dt><dd>{{ range(x.healMin, x.healMax) }}</dd></template>
+              </template>
+              <template v-else-if="x.kind === 'poison'"><dt>Damage</dt><dd v-if="x.needHp" class="pm-muted">Enter the {{ x.self ? "attacker's" : "defender's" }} HP</dd><dd v-else>{{ fmt(x.poison) }} at the end of the turn</dd></template>
+              <template v-if="i < result.actions.length - 1"><dt>Continue on miss</dt><dd>{{ x.stops ? 'No' : 'Yes' }}</dd></template>
+            </dl>
+          </div>
         </div>
-        <p v-if="result.totalSelf.max" class="pm-muted">Damage to the attacker: {{ range(result.totalSelf.min, result.totalSelf.max) }}</p>
-        <p class="pm-muted pm-calc-note">Damage is a range because each hit is multiplied by a random 0.85 to 1. Each action has its own accuracy roll, and a crit counts the attacker's level as 1.75 times higher. Campaign also gives your own Mortys extra damage and defense based on badges, which this calculator leaves out.</p>
+        <p class="pm-muted pm-calc-note">Damage is a range because each hit is multiplied by a random 0.85 to 1. The totals count every effect as landing, plus one turn of poison. Poison takes a tenth of the target's max HP, rounded up, at the end of each turn. A crit counts the attacker's level as 1.75 times higher. Campaign also gives your own Mortys extra damage and defense based on badges, which this calculator leaves out.</p>
       </template>
     </section>
   </div>

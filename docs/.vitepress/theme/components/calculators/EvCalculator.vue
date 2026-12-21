@@ -19,12 +19,16 @@ const dazeLevel = ref('')
 const same = ref(false)
 const dim = computed(() => calc.dimensions.find((d) => d.world === world.value))
 const fmt = (x) => x.toLocaleString('en-US')
-const SEEDS = [['atk', 'Attack', 'MegaSeedAttack'], ['def', 'Defense', 'MegaSeedDefence'], ['spd', 'Speed', 'MegaSeedSpeed']]
+const SEED_EMOTE = { atk: 'MegaSeedAttack', def: 'MegaSeedDefence', spd: 'MegaSeedSpeed' }
 const STATS = [['hp', 'HP'], ['atk', 'Attack'], ['def', 'Defense'], ['spd', 'Speed']]
 
-const plan = computed(() => (morty.value
-  ? evPlan(morty.value, { atk: num(seedsUsed.value.atk) ?? 0, def: num(seedsUsed.value.def) ?? 0, spd: num(seedsUsed.value.spd) ?? 0 }, useSeeds.value)
-  : null))
+// With "Use seeds" on, the seed boxes are locked and show how many seeds to use (counted from none used)
+const plan = computed(() => {
+  if (!morty.value) return null
+  const used = useSeeds.value ? { atk: 0, def: 0, spd: 0 } : { atk: num(seedsUsed.value.atk) ?? 0, def: num(seedsUsed.value.def) ?? 0, spd: num(seedsUsed.value.spd) ?? 0 }
+  return evPlan(morty.value, used, useSeeds.value)
+})
+const seedBox = (k) => (useSeeds.value ? (plan.value ? plan.value.extraSeeds[k] : '') : seedsUsed.value[k])
 
 // What the levels work out to. Always the soonest finish; when the target and daze level can't both
 // work, it shows the smallest change to either one that would.
@@ -48,7 +52,17 @@ const levels = computed(() => {
     if (best == null) return { kind: 'impossible', target: t, ...trainLevels(s, N, xp, 1, false) }
     return { kind: 'target', target: t, daze: best, ...trainLevels(s, N, xp, best, false) }
   }
-  return { error: 'Enter a target level, a daze level or both, or tick Same.' }
+  // Nothing entered: the lowest finish level, and the highest daze level that still gets it
+  const lowest = trainLevels(s, N, xp, 1, false)
+  const daze = bestDazeLevel(s, N, xp, lowest.level) ?? 1
+  return { kind: 'fastest', daze, ...trainLevels(s, N, xp, daze, false) }
+})
+const dazeText = computed(() => {
+  const l = levels.value
+  if (!l || l.error) return ''
+  if (l.kind === 'same') return 'Your level'
+  if (l.kind === 'impossible') return 'Level 1'
+  return `Level ${l.daze}${(l.kind === 'target' || l.kind === 'fastest') && l.daze > 1 ? ' or lower' : ''}`
 })
 </script>
 
@@ -57,6 +71,7 @@ const levels = computed(() => {
     <div class="pm-calc-split">
       <div class="pm-calc-box">
         <CalcMorty v-model="morty" />
+        <div class="pm-calc-row"><label class="pm-calc-label" for="ev-start">Starting level:</label><input id="ev-start" v-model="startLevel" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" max="100" /></div>
         <div class="pm-calc-row">
           <label class="pm-calc-label" for="ev-dim">Dimension:</label>
           <select id="ev-dim" v-model.number="world" class="pm-input">
@@ -68,15 +83,18 @@ const levels = computed(() => {
           <div class="pm-calc-radios" role="radiogroup" aria-label="Use seeds">
             <label><input v-model="useSeeds" type="radio" :value="false" /> No</label>
             <label><input v-model="useSeeds" type="radio" :value="true" /> Yes</label>
-            <InfoTip :text="`Yes adds just enough Mega Seeds (${SEED_EV} EV each) that Attack, Defense and Speed need no more dazes than HP. There is no HP seed, so HP decides the dazes.`"><span class="pm-calc-info" aria-hidden="true">ℹ</span><span class="pm-sr">About seeds</span></InfoTip>
+            <InfoTip :text="`Yes fills in just enough Mega Seeds (${SEED_EV} EV each) that Attack, Defense and Speed need no more dazes than HP. There is no HP seed, so HP decides the dazes. No lets you enter the seeds you've already used.`"><span class="pm-calc-info" aria-hidden="true">ℹ</span><span class="pm-sr">About seeds</span></InfoTip>
           </div>
         </div>
-        <p class="pm-muted pm-calc-msg">Seeds already used on this Morty:</p>
-        <div v-for="[k, l, e] in SEEDS" :key="k" class="pm-calc-row">
-          <label class="pm-calc-label pm-with-emote" :for="`ev-s-${k}`"><Emote :name="e" />{{ l }}:</label>
-          <input :id="`ev-s-${k}`" v-model="seedsUsed[k]" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="0" placeholder="0" />
+        <div class="pm-calc-table" role="group" aria-label="Seeds and dazes per stat">
+          <span></span><span class="pm-calc-head">{{ useSeeds ? 'Seeds to use' : 'Seeds used' }}</span><span class="pm-calc-head">Dazes</span>
+          <template v-for="[k, l] in STATS" :key="k">
+            <span class="pm-calc-label pm-with-emote"><Emote :name="SEED_EMOTE[k] || STAT_EMOTES[k]" />{{ l }}:</span>
+            <span v-if="k === 'hp'" class="pm-calc-out pm-muted" title="There is no HP seed">-</span>
+            <input v-else :id="`ev-s-${k}`" :value="seedBox(k)" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="0" placeholder="0" :disabled="useSeeds" :aria-label="`${l} seeds`" @input="seedsUsed[k] = $event.target.value" />
+            <span class="pm-calc-out" :id="`ev-d-${k}`">{{ plan ? fmt(plan.dazes[k]) : '-' }}</span>
+          </template>
         </div>
-        <div class="pm-calc-row"><label class="pm-calc-label" for="ev-start">Starting level:</label><input id="ev-start" v-model="startLevel" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" max="100" /></div>
         <div class="pm-calc-row">
           <span class="pm-calc-label">Same:</span>
           <label class="pm-calc-check"><input v-model="same" type="checkbox" /> Opponents level up with me
@@ -89,31 +107,30 @@ const levels = computed(() => {
       <section class="pm-calc-box pm-calc-embed" aria-live="polite">
         <p v-if="!morty" class="pm-muted">Pick a Morty to start.</p>
         <template v-else>
-          <h3>To fully EV train {{ morty.name }}, defeat:</h3>
-          <ul class="pm-calc-evlist">
-            <li v-for="[k, l] in STATS" :key="k" class="pm-with-emote"><Emote :name="STAT_EMOTES[k]" /><strong>{{ fmt(plan.dazes[k]) }}</strong>&nbsp;wild Mortys (any level) for max {{ l }} EV</li>
-          </ul>
-          <p v-if="useSeeds">Use <strong>{{ plan.extraSeeds.atk }}</strong> Attack, <strong>{{ plan.extraSeeds.def }}</strong> Defense and <strong>{{ plan.extraSeeds.spd }}</strong> Speed seeds<template v-if="num(seedsUsed.atk) || num(seedsUsed.def) || num(seedsUsed.spd)"> on top of the ones already used</template>.</p>
-          <p>That's <strong>{{ fmt(plan.total) }}</strong> dazes in all. Each one adds {{ morty.name }}'s base stats as EVs, up to {{ fmt(MAX_EV) }}.</p>
-          <p class="pm-with-emote"><Emote :name="dimensionEmote(dim.name)" />Average Base XP in {{ dim.name }}: <strong>&nbsp;{{ dim.avgXp.toFixed(1) }}</strong></p>
-
           <p v-if="levels?.error" class="pm-muted">{{ levels.error }}</p>
           <template v-else-if="levels">
-            <h3>Levels</h3>
-            <p v-if="levels.kind === 'same'">Fighting Mortys at your own level, you'll finish at <strong>level {{ levels.level }}</strong>.</p>
-            <p v-else-if="levels.kind === 'daze'">Fighting level {{ levels.daze }} Mortys, you'll finish at <strong>level {{ levels.level }}</strong><template v-if="levels.target != null">, at or under your target of {{ levels.target }}</template>.</p>
-            <p v-else-if="levels.kind === 'target'">To finish at or under level {{ levels.target }}, fight Mortys up to <strong>level {{ levels.daze }}</strong>. You'll finish at level {{ levels.level }}.</p>
-            <p v-else-if="levels.kind === 'impossible'">Even level 1 Mortys give too much XP to stay at level {{ levels.target }}. The lowest you can finish at is <strong>level {{ levels.level }}</strong>.</p>
+            <div class="pm-calc-inline">
+              <div><h3>Finish level</h3><p class="pm-calc-big" id="ev-finish">{{ levels.level }}</p></div>
+              <div><h3>Daze Mortys at</h3><p class="pm-calc-big">{{ dazeText }}</p></div>
+              <div><h3>Dazes</h3><p class="pm-calc-big">{{ fmt(plan.total) }}</p></div>
+            </div>
+            <p v-if="levels.kind === 'fastest'">This is the lowest level you can finish EV training at. Enter a target or daze level to plan around a different one.</p>
+            <p v-else-if="levels.kind === 'same'">Fighting Mortys at your own level the whole time.</p>
+            <p v-else-if="levels.kind === 'daze' && levels.target != null">That's at or under your target of level {{ levels.target }}.</p>
+            <p v-else-if="levels.kind === 'target'">The highest daze level that keeps you at or under your target of level {{ levels.target }}.</p>
+            <p v-else-if="levels.kind === 'impossible'">Even level 1 Mortys give too much XP to stay at level {{ levels.target }}, so the lowest you can finish at is level {{ levels.level }}.</p>
             <template v-else-if="levels.kind === 'adjust'">
-              <p>Fighting level {{ levels.daze }} Mortys, you'd reach level {{ levels.level }}, past your target of {{ levels.target }}.</p>
+              <p>Level {{ levels.daze }} Mortys take you past your target of level {{ levels.target }}.</p>
               <ul v-if="levels.betterDaze != null">
                 <li>Fight Mortys up to <strong>level {{ levels.betterDaze }}</strong> to stay at level {{ levels.target }}, or</li>
                 <li>aim for <strong>level {{ levels.level }}</strong> instead.</li>
               </ul>
-              <p v-else>Even level 1 Mortys give too much XP to stay at level {{ levels.target }}. The lowest you can finish at is <strong>level {{ levels.lowest }}</strong>, or aim for <strong>level {{ levels.level }}</strong> with level {{ levels.daze }} Mortys.</p>
+              <p v-else>Even level 1 Mortys give too much XP to stay at level {{ levels.target }}. The lowest you can finish at is <strong>level {{ levels.lowest }}</strong>.</p>
             </template>
-            <p class="pm-muted">This will take {{ fmt(levels.xpGained) }} XP.</p>
+            <p v-if="useSeeds">Use <strong>{{ plan.extraSeeds.atk }}</strong> Attack, <strong>{{ plan.extraSeeds.def }}</strong> Defense and <strong>{{ plan.extraSeeds.spd }}</strong> Speed seeds.</p>
+            <p class="pm-muted">Training gains {{ fmt(levels.xpGained) }} XP. Each daze adds {{ morty.name }}'s base stats as EVs, up to {{ fmt(MAX_EV) }}.</p>
           </template>
+          <p class="pm-with-emote pm-muted"><Emote :name="dimensionEmote(dim.name)" />Average Base XP in {{ dim.name }}:&nbsp;<strong>{{ dim.avgXp.toFixed(1) }}</strong></p>
           <p class="pm-muted pm-calc-note">XP uses the average multiplayer Base XP of the Mortys that spawn in this dimension, weighted by how often each one spawns. Pocket Sized Morty is left out, since its spawn rate is unknown. It counts every win as one Morty taking all the XP.</p>
         </template>
       </section>
