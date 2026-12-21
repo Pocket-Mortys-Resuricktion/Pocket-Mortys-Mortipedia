@@ -9,6 +9,6 @@ title: Damage calculator
 
 # Damage calculator
 
-<p class="pm-muted">Coming soon.</p>
+<DamageCalculator />
 
 </div>

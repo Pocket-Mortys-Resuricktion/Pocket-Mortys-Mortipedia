@@ -1,4 +1,4 @@
-import { h } from 'vue'
+import { h, defineAsyncComponent } from 'vue'
 import DefaultTheme from 'vitepress/theme'
 import '@fontsource-variable/bricolage-grotesque'
 import '@fontsource-variable/source-sans-3'
@@ -7,10 +7,6 @@ import HomePage from './components/HomePage.vue'
 import MortyTable from './components/MortyTable.vue'
 import MortyDetail from './components/MortyDetail.vue'
 import GuideEditLink from './components/GuideEditLink.vue'
-import IvCalculator from './components/calculators/IvCalculator.vue'
-import StatCalculator from './components/calculators/StatCalculator.vue'
-import XpCalculator from './components/calculators/XpCalculator.vue'
-import DisobedienceCalculator from './components/calculators/DisobedienceCalculator.vue'
 import CalcTabs from './components/calculators/CalcTabs.vue'
 
 export default {
@@ -22,10 +18,13 @@ export default {
     app.component('HomePage', HomePage)
     app.component('MortyTable', MortyTable)
     app.component('MortyDetail', MortyDetail)
-    app.component('IvCalculator', IvCalculator)
-    app.component('StatCalculator', StatCalculator)
-    app.component('XpCalculator', XpCalculator)
-    app.component('DisobedienceCalculator', DisobedienceCalculator)
+    // The calculators load only on their own pages (the damage and EV ones carry every attack and dimension)
+    app.component('IvCalculator', defineAsyncComponent(() => import('./components/calculators/IvCalculator.vue')))
+    app.component('StatCalculator', defineAsyncComponent(() => import('./components/calculators/StatCalculator.vue')))
+    app.component('XpCalculator', defineAsyncComponent(() => import('./components/calculators/XpCalculator.vue')))
+    app.component('DisobedienceCalculator', defineAsyncComponent(() => import('./components/calculators/DisobedienceCalculator.vue')))
     app.component('CalcTabs', CalcTabs)
+    app.component('DamageCalculator', defineAsyncComponent(() => import('./components/calculators/DamageCalculator.vue')))
+    app.component('EvCalculator', defineAsyncComponent(() => import('./components/calculators/EvCalculator.vue')))
   },
 }

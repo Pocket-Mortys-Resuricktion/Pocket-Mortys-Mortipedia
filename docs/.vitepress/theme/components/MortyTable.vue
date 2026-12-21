@@ -148,14 +148,7 @@ function reset() { q.value = ''; type.value = ''; rarity.value = ''; clearFound(
     </section>
     <div class="pm-filters">
       <input v-model="q" type="search" class="pm-input" placeholder="Filter by name or number" aria-label="Filter by name or number" />
-      <select v-model="type" class="pm-input" aria-label="Type">
-        <option value="">Any type</option>
-        <option v-for="t in TYPES" :key="t">{{ t }}</option>
-      </select>
-      <select v-model="rarity" class="pm-input" aria-label="Rarity">
-        <option value="">Any rarity</option>
-        <option v-for="r in RARITIES" :key="r">{{ r }}</option>
-      </select>
+      <!-- Type and rarity are filtered with the buttons at the top of the page -->
       <details ref="foundBox" class="pm-found">
         <summary class="pm-input">Where found<template v-if="foundTicked"> ({{ foundTicked }})</template></summary>
         <div class="pm-found-menu">

@@ -9,6 +9,6 @@ title: EV calculator
 
 # EV calculator
 
-<p class="pm-muted">Coming soon.</p>
+<EvCalculator />
 
 </div>

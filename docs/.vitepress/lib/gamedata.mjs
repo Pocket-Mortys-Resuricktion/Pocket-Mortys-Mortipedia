@@ -28,9 +28,9 @@ const STATS = {
   Speed: { label: 'Speed' },
   Evade: { label: 'Evasion' },
   Accuracy: { label: 'Accuracy' },
-  Crit: { label: 'Crit chance', tip: 'Raises the chance of a critical hit. It lasts like other stat changes. Exactly how much each stack adds is not known.' },
-  Current_move_crit: { label: 'Next attack crit', tip: "Only for the next attack. The power is added to the base crit chance of 10%, so a power of 0.7 makes the next attack's crit chance 80%." },
-  Next_attack: { label: 'Next attack', tip: 'Multiplies the damage of the next attack. 1 stack makes it 2x and 6 stacks make it 6x.' },
+  Crit: { label: 'Crit chance', tip: 'Raises the chance of a critical hit. It lasts like other stat changes. Each point of power adds 1% to the crit chance, so a power of 10 adds 10%. This is a best guess.' },
+  Current_move_crit: { label: 'Next attack crit', tip: "Only for the next attack. The power is added to the crit chance, so a power of 0.7 adds 70% to the base 10%." },
+  Next_attack: { label: 'Next attack', tip: 'Multiplies the damage of the next attack. Each point of power is one stack: 1 stack 2x, 2 stacks 3x, 3 stacks 4x, 4 stacks 5x, 5 stacks 5.5x, 6 stacks 6x. This is a best guess.' },
 }
 
 // ---- Morty images -------------------------------------------------------
@@ -170,7 +170,7 @@ function loadMpBaseXp() {
 // Some actions have a third value after Accuracy (true or false). Like mortyBot.py's ⏹ marker, the site reads
 // "false" as: if this action misses, the rest of the move is skipped. (The bot's lookup command also reads that
 // value as "targets itself", which contradicts attacks like Poison Spit, so that reading is not used.)
-function parseEffects(raw) {
+export function parseEffects(raw) {
   return (raw.match(/\{[^}]*\}/g) || []).map((group) => {
     const fx = {}
     for (const part of group.slice(1, -1).split(',')) {

@@ -22,7 +22,7 @@ const hint = computed(() => {
   const given = Object.values(ivNums.value).filter((v) => v != null)
   if (!given.length) return 'Please provide at least one IV value.'
   if (given.some((v) => v < 0 || v > 16)) return 'All IVs must be between 0 and 16.'
-  if (evChoice.value === 'custom' && STAT_ROWS.some(([k]) => { const e = num(customEvs.value[k]); return e != null && (e < 0 || e > 65535) })) return 'All EVs must be between 0 and 65535.'
+  if (evChoice.value === 'custom' && STAT_ROWS.some(([k]) => { const e = num(customEvs.value[k]); return e != null && (e < 0 || e > 65536) })) return 'All EVs must be between 0 and 65536.'
   return ''
 })
 // The bot's 'partial' training is Custom here; its maths uses the EV of each stat either way
@@ -47,7 +47,7 @@ function clear() { level.value = ''; ivs.value = blank(); customEvs.value = blan
         <template v-for="([k, l], i) in STAT_ROWS" :key="k">
           <label class="pm-calc-label pm-with-emote" :for="`st-${k}`"><Emote :name="STAT_EMOTES[k]" />{{ l }}:</label>
           <input :id="`st-${k}`" v-model="ivs[k]" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="0" max="16" placeholder="0-16" />
-          <input v-if="evChoice === 'custom'" v-model="customEvs[k]" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="0" max="65535" :aria-label="`${l} EV`" placeholder="0" />
+          <input v-if="evChoice === 'custom'" v-model="customEvs[k]" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="0" max="65536" :aria-label="`${l} EV`" placeholder="0" />
           <output class="pm-calc-out" :aria-label="`${l} stat`" :title="result?.[i].range || undefined">
             {{ result?.[i].value ?? '' }}<small v-if="result?.[i].range" class="pm-calc-range">{{ result[i].range.replace('IV shows as ', 'IV ') }}</small>
           </output>

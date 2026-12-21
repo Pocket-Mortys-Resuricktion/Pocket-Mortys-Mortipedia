@@ -1,0 +1,155 @@
+<script setup>
+// Damage calculator. Maths: lib/calc.js (attackDamage), from the game's MortyDefs.ApplyDamage.
+import { ref, computed, watch } from 'vue'
+import { data as calc } from '../../../../data/calc.data.js'
+import CalcMorty from './CalcMorty.vue'
+import Emote from '../Emote.vue'
+import InfoTip from '../InfoTip.vue'
+import { typeEmote } from '../../lib/emoteNames.js'
+import { attackDamage, NA_MULTIPLIERS } from '../../lib/calc.js'
+import { num, dec } from './num.js'
+
+const attacker = ref(null)
+const defender = ref(null)
+const att = ref({ level: '', atk: '', def: '', hp: '' })
+const dfd = ref({ level: '', def: '', hp: '' })
+const buffs = ref({ atkStep: 0, crit: '', cmc: '', na: 0 })
+const defStep = ref(0)
+const attackId = ref('')
+const STEPS = [-6, -5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5, 6]
+const stepLabel = (s) => (s > 0 ? `+${s}` : String(s))
+
+// The attacker's own attacks first (by unlock level), then every attack
+const allAttacks = Object.entries(calc.attacks).map(([id, a]) => ({ id, ...a })).sort((a, b) => a.name.localeCompare(b.name))
+const ownAttacks = computed(() => (attacker.value ? (calc.mortyAttacks[attacker.value.number] || []).map(([id, lvl]) => ({ id, lvl, ...calc.attacks[id] })).filter((a) => a.name) : []))
+watch(attacker, () => { if (ownAttacks.value.length && !ownAttacks.value.some((a) => a.id === attackId.value)) attackId.value = ownAttacks.value[0].id })
+const attack = computed(() => calc.attacks[attackId.value] || null)
+const hitsSelf = computed(() => attack.value?.effects.some((e) => e.self && (e.kind === 'hit' || e.kind === 'absorb')))
+
+const STAT_NAMES = { Attack: 'Attack', Defence: 'Defense', Speed: 'Speed', Accuracy: 'Accuracy', Evade: 'Evasion', Crit: 'Crit chance', Current_move_crit: 'Next attack crit', Next_attack: 'Next attack' }
+function actionLabel(x) {
+  if (x.kind === 'hit') return `${attack.value.type} hit, power ${x.power}`
+  if (x.kind === 'absorb') return `Absorb, power ${x.power}, heals ${Math.round(x.percent * 100)}%`
+  if (x.kind === 'poison') return 'Poison'
+  if (x.kind === 'paralyse') return 'Paralyze'
+  if (x.kind === 'stat') return `${STAT_NAMES[x.stat] || x.stat} ${x.power > 0 ? '+' : ''}${x.power}`
+  return x.kind
+}
+
+const hint = computed(() => {
+  if (!attack.value) return 'Pick the attack to use.'
+  if (num(att.value.level) == null || num(att.value.atk) == null) return "Enter the attacker's level and Attack stat."
+  if (!defender.value) return 'Pick the defending Morty.'
+  if (num(dfd.value.level) == null || !(num(dfd.value.def) > 0)) return "Enter the defender's level and Defense stat."
+  return ''
+})
+const result = computed(() => {
+  if (hint.value) return null
+  const a = { level: num(att.value.level), atk: num(att.value.atk), def: num(att.value.def), hp: num(att.value.hp), type: attacker.value?.type || 'Normal', defStep: 0 }
+  const d = { level: num(dfd.value.level), def: num(dfd.value.def), hp: num(dfd.value.hp), type: defender.value.type, defStep: defStep.value }
+  return attackDamage(attack.value, a, d, { atkStep: buffs.value.atkStep, crit: dec(buffs.value.crit) || 0, cmc: dec(buffs.value.cmc) || 0, na: buffs.value.na })
+})
+const pct = (n) => (num(dfd.value.hp) > 0 ? ` (${Math.round((n / num(dfd.value.hp)) * 100)}%)` : '')
+const range = (a, b) => (a === b ? String(a) : `${a}-${b}`)
+function clear() {
+  att.value = { level: '', atk: '', def: '', hp: '' }; dfd.value = { level: '', def: '', hp: '' }
+  buffs.value = { atkStep: 0, crit: '', cmc: '', na: 0 }; defStep.value = 0
+}
+</script>
+
+<template>
+  <div class="pm-calc">
+    <div class="pm-calc-split pm-calc-pair">
+      <section class="pm-calc-box">
+        <h2>Attacker</h2>
+        <CalcMorty v-model="attacker" />
+        <div class="pm-calc-row"><label class="pm-calc-label" for="dm-al">Level:</label><input id="dm-al" v-model="att.level" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" max="100" /></div>
+        <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-aa"><Emote name="attackstat" />Attack:</label><input id="dm-aa" v-model="att.atk" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" /></div>
+        <div class="pm-calc-row">
+          <label class="pm-calc-label" for="dm-atk">Attack used:</label>
+          <select id="dm-atk" v-model="attackId" class="pm-input">
+            <option value="" disabled>Pick an attack</option>
+            <optgroup v-if="ownAttacks.length" :label="`${attacker.name}'s attacks`">
+              <option v-for="a in ownAttacks" :key="'o' + a.id" :value="a.id">{{ a.name }} (level {{ a.lvl }})</option>
+            </optgroup>
+            <optgroup label="All attacks">
+              <option v-for="a in allAttacks" :key="a.id" :value="a.id">{{ a.name }}</option>
+            </optgroup>
+          </select>
+        </div>
+        <div class="pm-calc-row">
+          <label class="pm-calc-label pm-with-emote" for="dm-ab"><Emote name="buff" />Attack buff:</label>
+          <select id="dm-ab" v-model.number="buffs.atkStep" class="pm-input pm-calc-num"><option v-for="s in STEPS" :key="s" :value="s">{{ stepLabel(s) }}</option></select>
+        </div>
+        <div class="pm-calc-row">
+          <span class="pm-calc-label">Crit buff:</span>
+          <span class="pm-calc-inputtip"><input v-model="buffs.crit" class="pm-input pm-calc-num" type="number" inputmode="decimal" step="any" aria-label="Crit buff" placeholder="0" />
+            <InfoTip text="The total power of Crit buffs. Each point adds 1% to the crit chance, so a power of 10 adds 10%. This is a best guess: multiplayer crits are decided on the server, and its code isn't known."><span class="pm-calc-info" aria-hidden="true">ℹ</span><span class="pm-sr">About the Crit buff</span></InfoTip></span>
+        </div>
+        <div class="pm-calc-row">
+          <span class="pm-calc-label">Next attack crit:</span>
+          <span class="pm-calc-inputtip"><input v-model="buffs.cmc" class="pm-input pm-calc-num" type="number" inputmode="decimal" step="0.01" min="0" aria-label="Next attack crit buff" placeholder="0" />
+            <InfoTip text="Added to the crit chance for the next attack only, so a power of 0.7 adds 70%."><span class="pm-calc-info" aria-hidden="true">ℹ</span><span class="pm-sr">About Next attack crit</span></InfoTip></span>
+        </div>
+        <div class="pm-calc-row">
+          <span class="pm-calc-label">Next attack:</span>
+          <span class="pm-calc-inputtip"><select v-model.number="buffs.na" class="pm-input" aria-label="Next attack stacks">
+              <option v-for="(m, n) in NA_MULTIPLIERS" :key="n" :value="n">{{ n === 0 ? 'None' : `${n} stack${n > 1 ? 's' : ''}` }} (×{{ m }})</option>
+            </select>
+            <InfoTip text="How many stacks of Next attack the attacker has. Each point of a move's power is one stack, so a power 2 move adds 2. 1 stack doubles the next attack's damage, then 3x, 4x, 5x, 5.5x and 6x at 6 stacks. The buff is used up by that attack. This is a best guess."><span class="pm-calc-info" aria-hidden="true">ℹ</span><span class="pm-sr">About Next attack</span></InfoTip></span>
+        </div>
+        <template v-if="hitsSelf">
+          <p class="pm-muted pm-calc-msg">This attack also hits the attacker, so that part uses the attacker's own Defense.</p>
+          <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-ad"><Emote name="defensestat" />Defense:</label><input id="dm-ad" v-model="att.def" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" /></div>
+          <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-ah"><Emote name="hpstat" />HP:</label><input id="dm-ah" v-model="att.hp" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" placeholder="optional" /></div>
+        </template>
+      </section>
+
+      <section class="pm-calc-box">
+        <h2>Defender</h2>
+        <CalcMorty v-model="defender" />
+        <div class="pm-calc-row"><label class="pm-calc-label" for="dm-dl">Level:</label><input id="dm-dl" v-model="dfd.level" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" max="100" /></div>
+        <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-dd"><Emote name="defensestat" />Defense:</label><input id="dm-dd" v-model="dfd.def" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" /></div>
+        <div class="pm-calc-row">
+          <label class="pm-calc-label pm-with-emote" for="dm-db"><Emote name="buff" />Defense buff:</label>
+          <select id="dm-db" v-model.number="defStep" class="pm-input pm-calc-num"><option v-for="s in STEPS" :key="s" :value="s">{{ stepLabel(s) }}</option></select>
+        </div>
+        <div class="pm-calc-row"><label class="pm-calc-label pm-with-emote" for="dm-dh"><Emote name="hpstat" />HP:</label><input id="dm-dh" v-model="dfd.hp" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="1" placeholder="optional" /></div>
+        <div class="pm-calc-actions"><button type="button" class="pm-btn" @click="clear">Clear</button></div>
+      </section>
+    </div>
+
+    <section class="pm-calc-box pm-calc-embed pm-calc-results" aria-live="polite">
+      <p v-if="hint" class="pm-muted">{{ hint }}</p>
+      <template v-else>
+        <h3 class="pm-with-emote"><Emote :name="typeEmote(attack.type)" />{{ attack.name }}</h3>
+        <div class="pm-table-wrap pm-calc-dmgwrap">
+          <table class="pm-calc-dmg">
+            <thead><tr><th>Action</th><th>Target</th><th>Damage</th><th>Crit damage</th><th>Accuracy</th></tr></thead>
+            <tbody>
+              <tr v-for="(x, i) in result.actions" :key="i">
+                <td>{{ actionLabel(x) }}<span v-if="x.stops" class="pm-muted"> (stops the attack if it misses)</span></td>
+                <td>{{ x.self ? 'Attacker' : 'Defender' }}</td>
+                <td>
+                  <template v-if="x.missing"><span class="pm-muted">Enter the attacker's Defense</span></template>
+                  <template v-else-if="x.min != null">{{ range(x.min, x.max) }}{{ x.self ? '' : pct(x.max) }}<span v-if="x.healMin != null" class="pm-muted">, heals {{ range(x.healMin, x.healMax) }}</span></template>
+                  <template v-else-if="x.poison != null">{{ x.poison }} each turn</template>
+                  <template v-else>-</template>
+                </td>
+                <td>{{ x.critMin != null ? range(x.critMin, x.critMax) : '-' }}</td>
+                <td>{{ Math.round(x.accuracy * 100) }}%</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pm-calc-inline">
+          <div><h3>Total if every hit lands</h3><p class="pm-calc-big">{{ range(result.total.min, result.total.max) }}{{ pct(result.total.max) }}</p></div>
+          <div><h3>Total with crits</h3><p class="pm-calc-big">{{ range(result.total.critMin, result.total.critMax) }}</p></div>
+          <div><h3>Crit chance</h3><p class="pm-calc-big">{{ Math.round(result.critChance * 100) }}%</p></div>
+        </div>
+        <p v-if="result.totalSelf.max" class="pm-muted">Damage to the attacker: {{ range(result.totalSelf.min, result.totalSelf.max) }}</p>
+        <p class="pm-muted pm-calc-note">Damage is a range because each hit is multiplied by a random 0.85 to 1. Each action has its own accuracy roll, and a crit counts the attacker's level as 1.75 times higher. Campaign also gives your own Mortys extra damage and defense based on badges, which this calculator leaves out.</p>
+      </template>
+    </section>
+  </div>
+</template>

@@ -95,7 +95,11 @@ The home page has three buttons: Morty database, IV calculator and FAQ. Their em
 
 ## Calculators
 
-The Calculators menu has the IV, Stat, XP and Disobedience calculators, with tabs above each one to switch between them. The maths is the beta mortyBot's (`ivs_calculator_beta`, `ivs_predictor_calculator_beta`, `stats_calculator_beta`, `xp_calculator_developer`, `base_xp_calculator_developer` and `obedience_calculator_beta`); the layout follows pocketmortys.net. In the IV and Stat calculators, Min (0), Max (65535) or Custom sets the EVs, and Custom adds an EV box to each stat. When the IV calculator can't find some IVs, an "Estimate IVs?" button runs the bot's IV finder, using the Mega Seeds you enter. The XP calculator can either work out the XP from a battle or find a Morty's Base XP from the XP you got. They use the wiki's base stats, which are the same as the bot's stats CSV. The EV and Damage calculator pages say "Coming soon" for now. The maths is in `docs/.vitepress/theme/lib/calc.js`.
+The Calculators menu has the IV, Stat, XP and Disobedience calculators, with tabs above each one to switch between them. The maths is the beta mortyBot's (`ivs_calculator_beta`, `ivs_predictor_calculator_beta`, `stats_calculator_beta`, `xp_calculator_developer`, `base_xp_calculator_developer` and `obedience_calculator_beta`); the layout follows pocketmortys.net. In the IV and Stat calculators, Min (0), Max (65535) or Custom sets the EVs, and Custom adds an EV box to each stat. When the IV calculator can't find some IVs, an "Estimate IVs?" button runs the bot's IV finder, using the Mega Seeds you enter. The XP calculator can either work out the XP from a battle or find a Morty's Base XP from the XP you got. They use the wiki's base stats, which are the same as the bot's stats CSV. The maths is in `docs/.vitepress/theme/lib/calc.js`.
+
+The **Damage calculator** follows the game's own damage code (`MortyDefs.ApplyDamage`, version 2.40.2), with the multiplayer rules agreed for this wiki: the crit chance is 10% plus 1% per point of Crit buff plus the Next attack crit buff, Next attack stacks multiply the damage by 2×, 3×, 4×, 5×, 5.5× and 6× (rounded down), both of those being best guesses because multiplayer battles are worked out on the server, and the campaign badge boosts are left out. It shows each action's damage range (the game's random 0.85 to 1), crit damage, accuracy and the totals.
+
+The **EV calculator** counts dazes as 65536 ÷ base stat, rounded up, because each daze adds your own Morty's base stats as EVs and battles fill EVs up to 65536. "Use seeds: Yes" adds just enough Mega Seeds (2560 EV each) that Attack, Defense and Speed need no more dazes than HP. Levels use the game's XP rules (level L starts at L × L × L XP, wild Mortys give Base XP × level ÷ 7 with the level-gap penalty) and the dimension's average multiplayer Base XP, weighted by spawn chance (Pocket Sized Morty is left out). With a target level, it finds the highest daze level that finishes at or under it; with both, it shows the smallest change that works. The IV and Stat calculators' Max EV is 65536 too.
 
 ## Put it on GitHub (private) and publish later
 
@@ -116,4 +120,4 @@ The top bar has a "Download the official assets" link to the Asset Bundle Viewer
 
 ## Not built yet
 
-Attacks, items and other database pages, and the EV and Damage calculators. The top-bar menu in `config.mjs` is where new sections get added.
+Attacks, items and other database pages. The top-bar menu in `config.mjs` is where new sections get added.

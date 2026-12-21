@@ -1,7 +1,9 @@
 // Calculator maths, copied from mortyBot.py (beta) so the wiki gives the same answers as the bot.
 // Python's math.floor(a / b) and JavaScript's Math.floor(a / b) give the same result for these numbers.
 
-export const MAX_EV = 65535
+// The most EV a stat can hold. Battles cap EVs at 65536 (MortyData.ApplyHPEV and the rest), one over the
+// game's own kEVMax of 65535, and that last EV adds a point: floor(sqrt(65536) / 4) = 64, 65535 gives 63.
+export const MAX_EV = 65536
 const evBonus = (ev) => Math.floor(Math.sqrt(ev) / 4)
 
 // calculate_hp / calculate_stat
@@ -255,4 +257,135 @@ export function baseXpCalculator(xpGained, yourLevel, opponentLevel) {
   const rounded = pyRound(baseXp * 2) / 2
   const fullXp = pyRound((baseXp * opponentLevel) / 7)
   return { diff, modifier, baseXp: rounded, fullXp }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Damage calculator. The game's damage maths is MortyDefs.ApplyDamage (version 2.40.2), done in 32-bit
+// floats like the game (Math.fround), with the multiplayer rules agreed for the wiki:
+//  - no campaign badge boosts (BalanceDefs) and the real base Defense
+//  - crit chance: 10%, plus 1% per point of Crit buff (the user's theory: 10 -> +10%), plus the Next attack
+//    crit buff's power (0.7 -> +70%), kept between 0% and 100%
+//  - Next attack: the user's stack table, not the 2.40.2 client's whole-number cast (multiplayer damage is
+//    worked out on the server)
+const f = Math.fround
+
+// GetBasicStatStepValue: -6..+6 buff steps to a multiplier (+1 -> 1.25, -1 -> 0.8)
+export function stepValue(step) {
+  const n = Math.max(-6, Math.min(6, Math.floor(step)))
+  return n > 0 ? f((4 + n) / 4) : n < 0 ? f(4 / (4 - n)) : 1
+}
+// GetElementTypeModifier: the attack's type against the defending Morty's type
+export function typeModifier(attackType, defendType) {
+  const beats = { Rock: 'Scissors', Paper: 'Rock', Scissors: 'Paper' }
+  if (beats[attackType] === defendType) return 1.75
+  if (beats[defendType] === attackType) return 0.75
+  return 1
+}
+// Next attack stacks (uses of Next attack moves) to a damage multiplier, from the user's table
+export const NA_MULTIPLIERS = [1, 2, 3, 4, 5, 5.5, 6]
+export const nextAttackMultiplier = (stacks) => NA_MULTIPLIERS[Math.max(0, Math.min(6, Math.floor(stacks || 0)))]
+export const critChanceFor = (critBuff, cmc) => Math.max(0, Math.min(1, 0.1 + (critBuff || 0) / 100 + (cmc || 0)))
+
+// One HIT: ApplyDamage with the random roll at its lowest (0.85) or highest (1)
+export function hitDamage({ atkLevel, atkStat, atkStep, defLevel, defStat, defStep, power, typeMod, naStacks, crit, roll }) {
+  let num = crit ? f(atkLevel * 1.75) : atkLevel
+  if (num < defLevel) num = f(num + f(f(defLevel - num) / f(defLevel - num + 0.5)))
+  const r = f(atkStat / defStat)
+  const num3 = f(r + f(1 - f(r / 2)))
+  const num4 = f(f(f(f(f(2 * num) + 10) / 250) * f(stepValue(atkStep) / stepValue(defStep))) * num3)
+  const num5 = f(f(num4 * power) + 2)
+  const num6 = f(num5 * f(roll))
+  let dmg = Math.max(1, Math.floor(f(num6 * typeMod)))
+  return Math.floor(dmg * nextAttackMultiplier(naStacks)) // 5.5x rounds down
+}
+
+/**
+ * Every action of an attack. a: { type, effects } from calc.data.js. att/def: { level, atk, def, hp, type,
+ * atkStep, defStep } (att.def/att.hp only matter for actions that hit the attacker itself).
+ * Returns { actions: [...], total, totalSelf, critChance }
+ */
+export function attackDamage(a, att, def, buffs) {
+  const critChance = critChanceFor(buffs.crit, buffs.cmc)
+  const total = { min: 0, max: 0, critMin: 0, critMax: 0 }
+  const totalSelf = { min: 0, max: 0 }
+  const actions = a.effects.map((e) => {
+    const self = e.self
+    const target = self ? att : def
+    const out = { kind: e.kind, self, accuracy: e.accuracy, stops: e.stops, stat: e.stat, power: e.power, percent: e.percent }
+    if (e.kind === 'hit' || e.kind === 'absorb') {
+      if (!(target.def > 0) || !(target.level > 0)) { out.missing = true; return out }
+      const base = {
+        atkLevel: att.level, atkStat: att.atk, atkStep: buffs.atkStep, defLevel: target.level, defStat: target.def,
+        defStep: self ? (att.defStep || 0) : (def.defStep || 0), power: e.power, typeMod: typeModifier(a.type, target.type), naStacks: buffs.na,
+      }
+      out.typeMod = base.typeMod
+      out.min = hitDamage({ ...base, crit: false, roll: 0.85 })
+      out.max = hitDamage({ ...base, crit: false, roll: 1 })
+      if (!self) { // a Morty never crits itself
+        out.critMin = hitDamage({ ...base, crit: true, roll: 0.85 })
+        out.critMax = hitDamage({ ...base, crit: true, roll: 1 })
+      }
+      if (e.kind === 'absorb') { // heals a share of the damage, rounded up (ApplyAttackAbsorbEffect)
+        out.healMin = Math.ceil(f(out.min * f(e.percent)))
+        out.healMax = Math.ceil(f(out.max * f(e.percent)))
+      }
+      if (self) { totalSelf.min += out.min; totalSelf.max += out.max }
+      else { total.min += out.min; total.max += out.max; total.critMin += out.critMin; total.critMax += out.critMax }
+    } else if (e.kind === 'poison' && target.hp > 0) {
+      out.poison = Math.max(1, Math.floor(f(target.hp / 10))) // a tenth of max HP each turn, at least 1
+    }
+    return out
+  })
+  return { actions, total, totalSelf, critChance }
+}
+
+// ---------------------------------------------------------------------------------------------
+// EV training calculator.
+//  - Each daze adds your own Morty's base stats to its EVs (the rule this wiki uses for multiplayer).
+//  - EVs stop at MAX_EV. A Mega Seed adds 2560 EV to its stat. There is no HP seed.
+//  - XP per daze: GetXPEarned for a wild Morty, with the dimension's average multiplayer Base XP.
+//  - XP needed: level L starts at L x L x L total XP (GetXPTarget).
+export const SEED_EV = 2560
+const dazesNeeded = (base, startEv) => (base > 0 ? Math.ceil(Math.max(0, MAX_EV - startEv) / base) : Infinity)
+
+export function evPlan(m, seedsUsed, useSeeds) {
+  const startEv = { hp: 0, atk: Math.min(MAX_EV, (seedsUsed.atk || 0) * SEED_EV), def: Math.min(MAX_EV, (seedsUsed.def || 0) * SEED_EV), spd: Math.min(MAX_EV, (seedsUsed.spd || 0) * SEED_EV) }
+  const hpDazes = dazesNeeded(m.hp, 0)
+  const extraSeeds = { atk: 0, def: 0, spd: 0 }
+  if (useSeeds) {
+    // just enough seeds that no stat needs more dazes than HP (there is no HP seed)
+    for (const k of ['atk', 'def', 'spd']) {
+      const short = MAX_EV - startEv[k] - m[k] * hpDazes
+      if (short > 0) extraSeeds[k] = Math.ceil(short / SEED_EV)
+      startEv[k] = Math.min(MAX_EV, startEv[k] + extraSeeds[k] * SEED_EV)
+    }
+  }
+  const dazes = { hp: hpDazes, atk: dazesNeeded(m.atk, startEv.atk), def: dazesNeeded(m.def, startEv.def), spd: dazesNeeded(m.spd, startEv.spd) }
+  return { dazes, total: Math.max(...Object.values(dazes)), extraSeeds }
+}
+
+export const xpForLevel = (level) => level * level * level
+// XP for beating one wild Morty (GetXPEarned with isWild)
+export function xpPerDaze(avgXp, myLevel, oppLevel) {
+  const mod = f(Math.max(0.2, Math.min(1, f(1 - f(0.25 * (myLevel - oppLevel))))))
+  return Math.floor(f(f(f(f(avgXp) * oppLevel) / 7) * mod))
+}
+
+// Levels gained over `dazes` wins, fighting Mortys at oppLevel (or your own level each time when same)
+export function trainLevels(startLevel, dazes, avgXp, oppLevel, same) {
+  let level = startLevel, xp = xpForLevel(startLevel), gained = 0
+  for (let i = 0; i < dazes; i++) {
+    if (level >= 100) break
+    const g = xpPerDaze(avgXp, level, same ? level : oppLevel)
+    xp += g; gained += g
+    while (level < 100 && xp >= xpForLevel(level + 1)) level++
+  }
+  return { level, xpGained: gained }
+}
+
+// The highest daze level (1..100) whose finish level stays at or under the target, or null if none does
+export function bestDazeLevel(startLevel, dazes, avgXp, target) {
+  let best = null
+  for (let d = 1; d <= 100; d++) if (trainLevels(startLevel, dazes, avgXp, d, false).level <= target) best = d
+  return best
 }

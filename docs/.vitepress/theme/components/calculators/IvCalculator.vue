@@ -19,7 +19,7 @@ const estimating = ref(false)
 
 const lvl = computed(() => num(level.value))
 const statNums = computed(() => Object.fromEntries(STAT_ROWS.map(([k]) => [k, num(stats.value[k])])))
-const evError = computed(() => evChoice.value === 'custom' && STAT_ROWS.some(([k]) => { const e = num(customEvs.value[k]); return e != null && (e < 0 || e > 65535) }))
+const evError = computed(() => evChoice.value === 'custom' && STAT_ROWS.some(([k]) => { const e = num(customEvs.value[k]); return e != null && (e < 0 || e > 65536) }))
 const ready = computed(() => morty.value && lvl.value != null && !evError.value)
 const result = computed(() => (ready.value ? ivsWithEvs(morty.value, lvl.value, statNums.value, evsFor(evChoice.value, customEvs.value)) : null))
 // "Estimate IVs?" shows when some IV wasn't found; estimating needs all four stats
@@ -32,7 +32,7 @@ watch(canEstimate, (v) => { if (!v) estimating.value = false })
 const hint = computed(() =>
   !morty.value ? 'Pick a Morty, then enter its level and stats.' :
   lvl.value == null ? "Enter the Morty's level." :
-  evError.value ? 'EVs must be between 0 and 65535.' :
+  evError.value ? 'EVs must be between 0 and 65536.' :
   !result.value?.ivs.some((x) => x != null) ? 'Please provide at least one stat (HP, Attack, Defense, or Speed).' : '')
 
 function clear() {
@@ -55,7 +55,7 @@ function clear() {
         <template v-for="([k, l], i) in STAT_ROWS" :key="k">
           <label class="pm-calc-label pm-with-emote" :for="`iv-${k}`"><Emote :name="STAT_EMOTES[k]" />{{ l }}:</label>
           <input :id="`iv-${k}`" v-model="stats[k]" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="0" />
-          <input v-if="evChoice === 'custom'" v-model="customEvs[k]" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="0" max="65535" :aria-label="`${l} EV`" placeholder="0" />
+          <input v-if="evChoice === 'custom'" v-model="customEvs[k]" class="pm-input pm-calc-num" type="number" inputmode="numeric" min="0" max="65536" :aria-label="`${l} EV`" placeholder="0" />
           <output class="pm-calc-out" :aria-label="`${l} IV`">{{ result?.ivs[i] ?? '' }}</output>
         </template>
       </div>

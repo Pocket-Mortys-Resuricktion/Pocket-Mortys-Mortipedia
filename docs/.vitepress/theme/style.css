@@ -406,3 +406,18 @@ dd.pm-with-emote, td.pm-with-emote { display: flex; }
 .pm-browse-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 .pm-chip-btn { display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border: 1px solid var(--pm-line); border-radius: 999px; background: var(--pm-card); color: var(--pm-ink); font: inherit; cursor: pointer; }
 .pm-chip-btn[aria-pressed='true'] { border-color: var(--vp-c-brand-1); background: var(--vp-c-brand-soft); }
+
+/* Damage and EV calculators */
+.pm-calc-box h2 { font-size: 1.15rem; margin: 0; }
+@media (min-width: 860px) { .pm-calc-pair { grid-template-columns: 1fr 1fr; } }
+.pm-calc-pair .pm-calc-box { max-width: none; }
+.pm-calc-results { margin-top: 16px; }
+.pm-calc-inputtip { display: inline-flex; align-items: center; gap: 8px; }
+.pm-calc-check { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.pm-calc-dmgwrap { border: 0; background: transparent; }
+.pm-calc-dmg { border-collapse: collapse; width: 100%; display: table; margin: 0; font-size: 0.92rem; }
+.pm-calc-dmg th, .pm-calc-dmg td { padding: 6px 10px; border: 0; border-bottom: 1px solid var(--pm-line); text-align: left; background: transparent; }
+.pm-calc-inline { flex-wrap: wrap; row-gap: 8px; }
+.pm-calc-evlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.pm-calc-evlist .pm-emote { height: 1.3em; }
+input.pm-input:disabled { opacity: 0.5; }
