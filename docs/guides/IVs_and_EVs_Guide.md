@@ -30,9 +30,9 @@ That's a big difference!
 This is why it's so important that you train a Morty on Wild Mortys and not just on other trainers before maxing its level. You'll miss out on 126 stat points in each stat if you don't!
 
 ## Why should I train EVs?
-Great question! As explained above, every time you level up a Morty, its IVs and current EVs are factored into the formula for determining what stats get added to your Morty (if you're interested in the formulas, you can view them in <#1294087257468436540>). One way to think of it is that every time you level up, you get additional stat points if your Morty has a higher EV value for that stat than you would with a fresh/untrained Morty.
+Great question! As explained above, every time you level up a Morty, its IVs and current EVs are factored into the formula for determining what stats get added to your Morty (if you're interested in the formulas, click [Here](https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/guides/Formulas)). One way to think of it is that every time you level up, you get additional stat points if your Morty has a higher EV value for that stat than you would with a fresh/untrained Morty.
 
-https://youtu.be/A8iom5HKfpM?si=rvaA2jOrT2AFgpqG
+[YouTube version of the guide](https://youtu.be/A8iom5HKfpM?si=rvaA2jOrT2AFgpqG)
 
 ## How many EV stats do I get for each Morty I defeat?
 This depends entirely on the base stats of the Morty you're training. For example, if you were to train a  :004Hobo: Hobo Morty by defeating 1 Morty in the wild (any level), you would get 80 HP EV, 70 ATK EV, 75 DEF EV, and 75 SPD EV (because those are the base stats of a Hobo Morty).
