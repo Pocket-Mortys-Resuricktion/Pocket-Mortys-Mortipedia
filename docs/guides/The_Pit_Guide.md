@@ -27,5 +27,5 @@ As soon as you get to level 50 and can use level 100 Mortys, EV training is the 
 
 You are allowed to use items in the Fight Pits, including :MrMeeseek: Mr. Meeseeks boxes, so we highly recommend having a few on hand, especially when battling for the top ranks!
 
-https://youtu.be/yqH55qg8x4M
+[YouTube video version of this guide](https://youtu.be/yqH55qg8x4M)
 ![image](displays/pit_schedule.webp)
