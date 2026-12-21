@@ -1,3 +1,4 @@
+Some of the APKs are pretty sus. If you really wanna speedhack, copy the Discord links and paste them in Discord, then open them.
 # Getting started
 Watch [this video for a visual demonstration](<https://youtu.be/3l2n51zqUU4>).
 1. Download Game Killer - <https://gamekillerapp.com/apps/game-killer>

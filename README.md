@@ -85,6 +85,17 @@ If the first line of the file has an emote (like `# :rocktype: Rock tips` or a l
 
 Anyone can add a guide, so guide pages are made safe to edit: HTML written in a guide shows as plain text (so `<Morty name>` appears exactly as typed and can't break the build), and `{{ }}` is not run as code. Markdown and emotes work as usual.
 
+A line that starts with `-# ` (a dash, a hash and a space) shows as small grey text, like Discord's subtext.
+
+Pictures, videos and other files for a guide go in `docs/guides/` next to the guide's `.md` file (subfolders are fine). In the guide, use the file's name:
+
+- Picture (png, jpg, gif, webp): an exclamation mark, then the name in square brackets and the file in round brackets, like `![Shiny Morty](shiny.png)`
+- Video (mp4, webm, mov): the same, like `![How to evolve](media/evolve.mp4)`, shows a video player
+- Any other file to download: a plain link, like `[Download the save editor](save-editor.zip)`
+- A file somewhere else on GitHub: link its raw address, like `[Download](https://github.com/OWNER/REPO/raw/main/path/to/file.zip)`
+
+Capitals in file names matter on GitHub, so `Shiny.PNG` and `shiny.png` are different files. A file name that's wrong or missing shows as a broken picture, and the build prints a "Guide file not found" warning, but the site still builds. Files in `docs/public/guides/` work too, written as `/guides/name.png`. GitHub won't take a single file over 100 MB, and the published site should stay under 1 GB, so keep videos short or link to them on YouTube.
+
 The menu's small "+ Add new page" button opens GitHub's new-file page inside `docs/guides/` with the name `New_page.md` filled in; change it to the page's name. Every guide page ends with an "Edit page" section that opens that file in GitHub's editor. The menu is built when the site starts, so while `npm run dev` is running, restart it to see a new page in the menu.
 
 ## Search and the home page

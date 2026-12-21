@@ -3,7 +3,7 @@
 # Win 50 battles
 - You can farm this easily with two accounts. Have them both draw (you can do this by having a moon/blackhole Morty imploding and killing the other Morty.)
 # 50 item pickup
-- You can farm this by having an alt at a majority of every spawn point, picking up every item. You can see where items spawn in <#1293504669511057451>.
+- You can farm this by having an alt at a majority of every spawn point, picking up every item. You can see where items spawn in <link to dimensions database>.
 # Streaker
 - Get two accounts, and tie them. Both accounts will get a +1 in the quest progress.
 # Use X Items

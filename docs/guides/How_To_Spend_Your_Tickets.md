@@ -17,7 +17,7 @@
 
 # What you should spend tickets on
 - You should firstly spend tickets on unlocks. DO NOT BUY SKINS! I will post a video below of all skins exclusive to multiplayer. If the skin you want is not exclusive to multiplayer, do not buy it. You can get all skins for free via campaign and save editing.
-- You should then save up tickets. There are multiple ticket quests that can be infinitely farmed for tickets which you can learn about here <#1293799737799082015>.
-- During events like Jerry or Summer, they can also be a great place to spend tickets. First check to see what Morty it is since not all events are created equal, you can find the information in <#1293504076675289099> and <#1293503956915585085>.
+- You should then save up tickets. There are multiple ticket quests that can be infinitely farmed for tickets which you can learn about here https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/guides/Quests_to_farm.
+- During events like Jerry or Summer, they can also be a great place to spend tickets. First check to see what Morty it is since not all events are created equal, you can find the information in Jerry's Moving Mortys Database and Summer's Van's database.
 - Having extra tickets saved up is always useful in case you're trying to get high places in the pit or raids. They are also useful when you need an extra trade.
-<video of all MP skins>
+![image](displays/MPAvatars.mp4)

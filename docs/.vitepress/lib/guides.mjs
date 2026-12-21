@@ -68,6 +68,21 @@ const isGuide = (env) => ((env && env.relativePath) || '').replace(/\\/g, '/').s
 //  - the page is wrapped in v-pre, so Vue leaves "{{ }}" alone.
 // Emotes still work, because they are added after this step.
 export function guideEmotePlugin(md) {
+  // Discord-style small text: a line starting with "-# " shows as small grey text (guides only)
+  md.block.ruler.before('paragraph', 'pm_subtext', (state, startLine, endLine, silent) => {
+    if (!isGuide(state.env) || state.sCount[startLine] - state.blkIndent >= 4) return false
+    const m = state.src.slice(state.bMarks[startLine] + state.tShift[startLine], state.eMarks[startLine]).match(/^-#[ \t]+(\S.*)$/)
+    if (!m) return false
+    if (silent) return true
+    state.line = startLine + 1
+    // its own token type, so a tight list doesn't hide it the way it hides plain paragraphs
+    const open = state.push('pm_subtext_open', 'p', 1); open.map = [startLine, state.line]
+    const inline = state.push('inline', '', 0); inline.content = m[1].trim(); inline.map = [startLine, state.line]; inline.children = []
+    state.push('pm_subtext_close', 'p', -1)
+    return true
+  }, { alt: ['paragraph'] })
+  md.renderer.rules.pm_subtext_open = () => '<p class="pm-subtext">'
+  md.renderer.rules.pm_subtext_close = () => '</p>\n'
   md.core.ruler.before('normalize', 'pm_guide_emote', (state) => {
     if (isGuide(state.env)) state.src = stripFirstLineEmote(state.src)
   })
@@ -88,4 +103,71 @@ export function guideEmotePlugin(md) {
     const close = new state.Token('html_block', '', 0); close.content = '</div>\n'
     state.tokens = [open, ...out, close]
   })
+  // Pictures, videos and files kept next to the guide (in docs/guides/): a relative path such as
+  // pic.png or media/clip.mp4 becomes /guides/pic.png. See guideFilesPlugin and copyGuideFiles.
+  md.core.ruler.push('pm_guide_files', (state) => {
+    if (!isGuide(state.env)) return
+    const dir = path.posix.dirname(state.env.relativePath.replace(/\\/g, '/'))
+    const fix = (t, attr) => {
+      const v = t.attrGet(attr)
+      if (!v || /^([a-z][a-z0-9+.-]*:|\/|#|\?)/i.test(v) || /\.md(#.*)?$/i.test(v)) return
+      t.attrSet(attr, path.posix.normalize(`/${dir}/${v}`))
+    }
+    const walk = (tokens) => { for (const t of tokens) { if (t.type === 'image') fix(t, 'src'); if (t.type === 'link_open') fix(t, 'href'); if (t.children) walk(t.children) } }
+    walk(state.tokens)
+  })
+  // In guides, image syntax pointing at a video file shows a video player:  ![My clip](/guides/clip.mp4)
+  const image = md.renderer.rules.image
+  md.renderer.rules.image = (tokens, idx, options, env, self) => {
+    const t = tokens[idx]
+    const src = t.attrGet('src') || ''
+    if (isGuide(env) && VIDEO.test(src)) {
+      const label = md.utils.escapeHtml(t.content || 'Video')
+      return `<video class="pm-guide-video" src="${md.utils.escapeHtml(src)}" controls preload="metadata" playsinline aria-label="${label}"></video>`
+    }
+    return image(tokens, idx, options, env, self)
+  }
+}
+const VIDEO = /\.(mp4|webm|mov|m4v|ogv)(\?.*)?$/i
+
+// Files in docs/guides/ that aren't pages: pictures, videos and downloads kept next to the guides.
+function guideFiles(dir = guidesDir, rel = '') {
+  if (!fs.existsSync(dir)) return []
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (e.name.startsWith('.')) return []
+    const r = rel ? `${rel}/${e.name}` : e.name
+    if (e.isDirectory()) return guideFiles(path.join(dir, e.name), r)
+    return /\.md$/i.test(e.name) ? [] : [r]
+  })
+}
+// A guide's pictures and videos are bundled into the site by Vite (the site folder is docs/, so
+// /guides/pic.png is docs/guides/pic.png, and npm run dev serves it the same way). This plugin only
+// steps in when the file doesn't exist: the picture shows as missing instead of stopping the build.
+export function guideFilesPlugin() {
+  let base = '/'
+  return {
+    name: 'pm-guide-files',
+    configResolved(c) { base = c.base || '/' },
+    resolveId(id) {
+      const url = id.split('?')[0]
+      if (/^\/guides\/.+\.[a-z0-9]+$/i.test(url) && !/\.md$/i.test(url) && !fs.existsSync(path.join(guidesDir, '..', url))) return `\0pm-missing-guide-file:${url}`
+      return null
+    },
+    load(id) {
+      if (id.startsWith('\0pm-missing-guide-file:')) {
+        const url = id.slice('\0pm-missing-guide-file:'.length)
+        this.warn(`Guide file not found: docs${url} (check the name and that the file is in docs/guides/)`)
+        return `export default ${JSON.stringify(base + url.slice(1))}`
+      }
+      return null
+    },
+  }
+}
+// Copies those files into the built site too, so a [download](file.zip) link to one works
+export function copyGuideFiles(outDir) {
+  for (const r of guideFiles()) {
+    const to = path.join(outDir, 'guides', r)
+    fs.mkdirSync(path.dirname(to), { recursive: true })
+    fs.copyFileSync(path.join(guidesDir, r), to)
+  }
 }

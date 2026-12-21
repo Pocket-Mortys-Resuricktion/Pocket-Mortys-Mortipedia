@@ -454,3 +454,9 @@ input.pm-input:disabled { opacity: 0.5; }
 .pm-attack-list button { display: flex; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--pm-ink); font: inherit; text-align: left; cursor: pointer; }
 .pm-attack-list button:hover, .pm-attack-list button:focus-visible, .pm-attack-list li[aria-selected='true'] button { background: var(--pm-soft); }
 .pm-calc-pct { margin-left: 6px; }
+
+/* Videos in guides (written as ![Name](/guides/clip.mp4)) */
+.pm-guide-video { display: block; width: 100%; max-width: 720px; max-height: 70vh; margin: 16px 0; border-radius: 8px; background: #000; }
+
+/* Guides: Discord-style small text, written as a line starting with "-# " */
+.vp-doc p.pm-subtext { margin: 4px 0 12px; font-size: 0.8rem; line-height: 1.4; color: var(--vp-c-text-2); }

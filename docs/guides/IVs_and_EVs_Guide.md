@@ -4,16 +4,16 @@ If you're active in the Pocket Mortys community, you've probably heard players t
 ## What are IVs?
 **"IVs"** are **"Individual Values"** and are a special set of stats given to every Morty when it comes into existence. They are integers that range in value from **0** to **16**, with **0** being **"the worst"** and **16** being **"the best."** However you can't get "0 IV" in game so the worst you can get is 1.
 
-In **Campaign **mode, your starting <:001Morty:1242381588889600020>  Morty is guaranteed to have max IVs (16 ATK, 16 Def, 16 SPD, 16 HP).
+In **Campaign** mode, your starting :001Morty:  Morty is guaranteed to have max IVs (16 ATK, 16 Def, 16 SPD, 16 HP).
 
 All other Mortys have their Attack, Defense, and Speed IVs randomly generated, and then their HP IV is simply an average of the other three.
 
 IVs are unique in that you cannot change them. Even if you trade or level the Morty, its IVs will stay the same.
 
 ## What are EVs?
-**"EVs"** are** "Effort Values"** and are also a special set of stats given to each Morty, but these stats can be increased over time. They are integers that range in value from **0** to **65535**, with **0** being "minimum EVs" or **"untrained"** and **65535** being "maximum EVs" or **"fully trained"**.
+**"EVs"** are **"Effort Values"** and are also a special set of stats given to each Morty, but these stats can be increased over time. They are integers that range in value from **0** to **65536**, with **0** being "minimum EVs" or **"untrained"** and **65536** being "maximum EVs" or **"fully trained"**.
 
-In Campaign, when you first catch a Morty (or receive it from Blips and Chitz) the game uses a special formula (see <#1294087257468436540>) for determining the starting EV for each stat.
+In Campaign, when you first catch a Morty (or receive it from Blips and Chitz) the game uses a special formula (see [Formulas](https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/guides/Formulas)) for determining the starting EV for each stat.
 
 In Multiplayer, the starting EVs for a Morty are always 0.
 
@@ -23,7 +23,7 @@ The higher your EVs are for a stat, the more of that stat you'll get each time y
 
 **Example:** A Level 100 Morty with max IVs (16 in each stat) but min (0) EVs (wasn't trained on Wild Mortys) will have:
 232 HP, 127 ATK, 127 DEF, and 117 SPD,
-while a Level 100 Morty with max IVs (16 in each stat) and max EVs (65535) EVs will have:
+while a Level 100 Morty with max IVs (16 in each stat) and max EVs (65536) EVs will have:
 358 HP, 253 ATK, 253 DEF, and 243 SPD.
 That's a big difference!
 
@@ -35,14 +35,14 @@ Great question! As explained above, every time you level up a Morty, its IVs and
 https://youtu.be/A8iom5HKfpM?si=rvaA2jOrT2AFgpqG
 
 ## How many EV stats do I get for each Morty I defeat?
-This depends entirely on the base stats of the Morty you're training. For example, if you were to train a  <:004Hobo:1242379348745654343> Hobo Morty by defeating 1 Morty in the wild (any level), you would get 80 HP EV, 70 ATK EV, 75 DEF EV, and 75 SPD EV (because those are the base stats of a Hobo Morty).
+This depends entirely on the base stats of the Morty you're training. For example, if you were to train a  :004Hobo: Hobo Morty by defeating 1 Morty in the wild (any level), you would get 80 HP EV, 70 ATK EV, 75 DEF EV, and 75 SPD EV (because those are the base stats of a Hobo Morty).
 
 Therefore, it doesn't matter at all what level you are EV training at, as long as you defeat enough wild Mortys to achieve max EVs for each stat before hitting level 100.
 
 If, for example, you were to start training a  Hobo Morty that had 0 starting Attack EV, you would need to defeat a whopping 937 Mortys to max your Attack EV! Luckily other Mortys have better base stats!
 
 ## How do I know if my Morty is fully EV trained?
-You must defeat hundreds of wild mortys to fully EV train a morty. The only way to check if a morty is fully EV trained currently is to use an <:MegaSeedAttack:1254625013441757184>  Attack Mega Seed, <:MegaSeedDefence:1254625012401574000>  Defense Mega Seed, or <:MegaSeedSpeed:1254625011512381522>  Speed Mega Seed on it.
+You must defeat hundreds of wild mortys to fully EV train a morty. The only way to check if a morty is fully EV trained currently is to use an :MegaSeedAttack:  Attack Mega Seed, :MegaSeedDefence:  Defense Mega Seed, or :MegaSeedSpeed:  Speed Mega Seed on it.
 
 If the game tells you **"This item had no effect on this Morty"** then that Morty is fully EV-trained for the corresponding stat of the mega seed used. If the game lets you use the mega seed, then you still have more training to go.
 
@@ -58,21 +58,19 @@ If you trained your Morty to level 100 without EV training, then you're out of l
 You gain EVs based on the base stats of the Morty you're training, which vary from Morty to Morty. For example, some Mortys may have a high base ATK, but a low base DEF, so you won't raise your EV stats evenly. Because of this, you may defeat hundreds of Mortys and find that you have a higher Attack EV than Defense EV.
 
 ## How do I calculate IVs?
-There is a buggy shitty website for calculating IVs and stats for your Mortys. Simply choose your morty, select whether its Untrained or Fully Trained, enter in its level and stats, and then hit Calculate to get the range of possible IVs. We've included a little "star rating" to help visualize how good each IV is. Remember, 16 is the best IV you can have!
-
-You can also use the <#1293461050930237532>.
+You can go [here](https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/calculators/iv). Simply choose your morty, select whether its Untrained or Fully Trained, enter in its level and stats, and then hit Calculate to get the range of possible IVs. We've included a little "star rating" to help visualize how good each IV is. Remember, 16 is the best IV you can have!
 
 ## What's Valuable?
-Some of the most valuable IVs are 15/16, and 16/16 which is short for 15/x/x/16. (X is just a placeholder.) Mortys good for raids are usually more valued with max attack and defense. (More about raiders here <#1294101430755655730>) Mortys useful for pvp are valued more with max speed, and any other Morty is more valuable if perfect or 15/16. Shinys can be valuable at 14/16 too.
+Some of the most valuable IVs are 15/16, and 16/16 which is short for 15/x/x/16. (X is just a placeholder.) Mortys good for raids are usually more valued with max attack and defense. (More about raiders [here](https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/guides/Raid_Guide)) Mortys useful for pvp are valued more with max speed, and any other Morty is more valuable if perfect or 15/16. Shinys can be valuable at 14/16 too.
 
 # Expert IV and EV Guide
 Now that you know the basics, lets go over the more complex parts.
 ### When is EV applied?
 The easiest way to put it is, EV is applied on the killing blow but that's not quite accurate. EV is applied when the opponent Morty dies. The EV is applied to the Morty you had out when the Morty died. This means you can poison a Morty, switch, and the enemies dies with the new Morty out, sharing XP but only the Morty you just switched to got EV. 
 
-This can be used to "implode train". Implode Training is when you use a Morty like <:110Blackhole:1242458478484656168> Black hole Morty to kill itself and the enemy. This gives both Mortys EV without XP allowing for level 5 EV training. You can also do something called "switch leveling" which is where you switch between the Morty you wanna level and the killing Morty. This is done to level Mortys without giving EV. <:LevelUpMegaSeed:1159796188653039698> Level seeds do the same thing but can be hard to find. 
+This can be used to "implode train". Implode Training is when you use a Morty like :110Blackhole: Black hole Morty to kill itself and the enemy. This gives both Mortys EV without XP allowing for level 5 EV training. You can also do something called "switch leveling" which is where you switch between the Morty you wanna level and the killing Morty. This is done to level Mortys without giving EV. :LevelUpMegaSeed: Level seeds do the same thing but can be hard to find. 
 ### How much EV do stat seeds give?
-<:AttackMegaSeed:1159796223482531891> <:DefenseMegaSeed:1159796239018242160> <:SpeedMegaSeed:1159796205627387924> These 3 seeds upon use, give exactly 2560 EV per stat. You'd need to use one of the seeds 26 times to fully EV a single stat.
+:attackstat: :defensestat: :speedstat: These 3 seeds upon use, give exactly 2560 EV per stat. You'd need to use one of the seeds 26 times to fully EV a single stat.
 ### How to use the HP stat to figure out the other IVs and vise versa
 The HP IV is not random but it is an average. To average, follow this formula: 
 (AtkIV+DefIV+SpdIV)/3
@@ -89,20 +87,20 @@ If you know the base stats of the Morty you're leveling and how many stat seeds,
 [Click here for the calculator](<https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/calculators/iv>)
 
 ### Total Combinations of different IVs per HP IV
-1 HP - 10
-2 HP - 46
-3 HP - 109
-4 HP - 199
-5 HP - 316
-6 HP - 448
-7 HP - 538
-8 HP - 574
-9 HP - 556
-10 HP - 484
-11 HP - 361
-12 HP - 235
-13 HP - 136
-14 HP - 64
-15 HP - 19
-16 HP - 1
-__Max Combinations: 4096__
+- 1 HP - 10
+- 2 HP - 46
+- 3 HP - 109
+- 4 HP - 199
+- 5 HP - 316
+- 6 HP - 448
+- 7 HP - 538
+- 8 HP - 574
+- 9 HP - 556
+- 10 HP - 484
+- 11 HP - 361
+- 12 HP - 235
+- 13 HP - 136
+- 14 HP - 64
+- 15 HP - 19
+- 16 HP - 1
+### __Max Combinations: 4096__

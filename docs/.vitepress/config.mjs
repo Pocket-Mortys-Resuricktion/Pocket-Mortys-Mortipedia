@@ -1,6 +1,6 @@
 import { defineConfig } from 'vitepress'
 import emotes from './lib/emotes.mjs'
-import { readGuides, guideEmotePlugin } from './lib/guides.mjs'
+import { readGuides, guideEmotePlugin, guideFilesPlugin, copyGuideFiles } from './lib/guides.mjs'
 import { searchSections } from './lib/search.mjs'
 import { textEncodingPlugin, readText } from './lib/readtext.mjs'
 
@@ -42,7 +42,9 @@ export default defineConfig({
   cleanUrls: true,
 
   // Guides and notes saved by Windows editors as Windows-1252 still show ’ “ ” correctly (lib/readtext.mjs)
-  vite: { plugins: [textEncodingPlugin()] },
+  vite: { plugins: [textEncodingPlugin(), guideFilesPlugin()] },
+  // pictures, videos and files kept in docs/guides/ next to the guides
+  buildEnd: (site) => copyGuideFiles(site.outDir),
 
   markdown: {
     // :name: becomes an emote image from docs/public/assets/emotes/

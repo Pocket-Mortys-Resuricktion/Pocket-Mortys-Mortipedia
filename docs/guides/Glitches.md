@@ -10,7 +10,7 @@
 8. Repeat until satisfied.
 [Unintended Morty Variants](https://bit.ly/PMVariants)
 If you have one evolvable Morty in the pit, then have two more of the same (not in the pit) you can use the Morty in the pit as filler. This doesn't do anything except remove the pit lock permanently from your deck.
-<image of it>
+![image](displays/BlendPitlock.png)
 ### Zombie Bug
 0. You will need 3 accounts or friends to help. On the account you want to make the zombie, make a trade, the trades contents do not matter. 
 1. Go into a battle with your alt and kill the Morty you want to become a zombie. 

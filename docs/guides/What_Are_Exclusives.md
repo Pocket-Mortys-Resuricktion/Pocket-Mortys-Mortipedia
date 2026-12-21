@@ -1,7 +1,7 @@
 "Exclusives" are an umbrella term that usually covers Mortys that require something more than just catching them to obtain them. This can mean you have to wait for a specific date, you had to play a specific time in the past, you have to play an event, or pay for them with a pack. I will over every class of exclusive:
 
 ### Pulsings (Jerry's)
-There are several exclusives that come from Jerry's, the entire pulsing variant is exclusive to Jerry which is why they're classified as exclusives If you want more detail on everything Jerry gives, you can go here <#1293504076675289099>. I will go over all Mortys that can only be found in Jerry:
+There are several exclusives that come from Jerry's, the entire pulsing variant is exclusive to Jerry which is why they're classified as exclusives. I will go over all Mortys that can only be found in Jerry:
 - Bacterium
 - Land Fish
 - Primate
@@ -9,14 +9,14 @@ There are several exclusives that come from Jerry's, the entire pulsing variant 
 - Hiker
 - Explorer
 ### Pit
-The pit has 5 evolution lines, I will just list the final evolution. For more details on the pit, go here <#1294073640010125332>
+The pit has 5 evolution lines, I will just list the final evolution. For more details on the pit, go [here](https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/guides/The_Pit_Guide)
 - Man of Time
 - Iron Age
 - Adult
 - Electrokinesis
 - Mountain Guide
 ### Raid
-The devs usually add 3 new raids every new production season for Rick and Morty, for more info on raids, go here <#1294101430755655730>
+The devs usually add 3 new raids every new production season for Rick and Morty, for more info on raids, go [here](https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/guides/Raid_Guide)
 - Jr.
 - Amoeba
 - Hobo Santa
@@ -45,13 +45,13 @@ Ads are Mortys that tied in with ads.
 - MortyBot
 - Toxic Metal
 ### Summer's Van
-Just like the pit, Summer's Van has evolution lines. For more info on Summer's Van, look here: <#1293503956915585085> 
+Just like the pit, Summer's Van has evolution lines.
 - Fireplace
 - Emerald
 - Boy band
 - Cubism
 ### Impossible
-Impossibles are Mortys that shouldn't exist but now do thanks to a dev oversight. Dappers - Boyband started spawning during their first van, they stopped spawning after it ended so they spawned for about 3 weeks. They haven't spawned since. Shiny Mountain guide is in the featured (<#1293504339750424659>). Shiny Goodboy was in the last van and because of that it has never returned. OG Gotron is "pre-nerf" Gotron. Your Gotron's stat only updated after you leveled so if you trained and leveled your Gotron to level 100 before the nerf, it would remain with it's pre-nerf stats.
+Impossibles are Mortys that shouldn't exist but now do thanks to a dev oversight. Dappers - Boyband started spawning during their first van, they stopped spawning after it ended so they spawned for about 3 weeks. They haven't spawned since. Shiny Mountain guide is in the featured. Shiny Goodboy was in the last van and because of that it has never returned. OG Gotron is "pre-nerf" Gotron. Your Gotron's stat only updated after you leveled so if you trained and leveled your Gotron to level 100 before the nerf, it would remain with it's pre-nerf stats.
 - Normal Dapper
 - Normal Preppy
 - Normal Boy Band

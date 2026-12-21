@@ -12,16 +12,19 @@ Schmeckles got added to main menu, up to 101 morts.
 Up to 111 morts.
 - 1.9.4
 > Date: Febuary 15, 2017
-Morty games was added? up to 174 morts, [Also has update list](<https://cdn.discordapp.com/attachments/1180705170263396393/1180711722374398022/Screen_Recording_20231202_202611_Pocket_Mortys.mp4?ex=657e6a7b&is=656bf57b&hm=ffd6871ea76cf2d3f7b5e055a6ff08933c6cb007dc4dbcd97d2974268d94bb3b&>)
+Morty games was added? up to 174 morts, Also has update list
+![image](displays/1-9-4.mp4)
 - 1.10.5
 > Date: April 4, 2017
-[Update notes](<https://cdn.discordapp.com/attachments/1180705170263396393/1180712637395390494/Screenshot_20231202_203010_Pocket_Mortys.png?ex=657e6b55&is=656bf655&hm=58bc517b9b2316579f183e35a40f6126c1c8670112516c8530097b46b04aaf26&>), up to 178 morts.
+Update notes, up to 178 morts.
+![image](displays/1-10-5.png)
 - 2.0.3 beta
 > Date: May 13, 2017
 Multiplayer beta begins, menu looks like the one we have now.
 - 2.1.4
 > Date: July 6, 2017
-No new morts. [look at the tablet](<https://cdn.discordapp.com/attachments/1180705170263396393/1180714745683259443/Screenshot_20231202_203837_Pocket_Mortys.png?ex=657e6d4b&is=656bf84b&hm=17ec507800b130ce55b55a4135ad782a70985a95dd84daaf31100ce8e4dc4db5&>)
+No new morts. look at the tablet
+![image](displays/2-1-4.png)
 - 2.2.2
 > Date: July 13, 2017
 Multiplayer leaves beta? No new morts.
@@ -33,10 +36,12 @@ Up to 277 Morts. Might've dropped all of season 3 at once?
 No new morts.
 - 2.3.5
 > Date: December 7, 2017
-[update notes](<https://cdn.discordapp.com/attachments/1180705170263396393/1180717094292168734/Screenshot_20231202_204801_Pocket_Mortys.png?ex=657e6f7b&is=656bfa7b&hm=d7e4b4441ba77575acd39e166f3df582363c6cafc8251110f6ce97b7af82c16e&>), Up to 295 morts.
+update notes, Up to 295 morts.
+![image](displays/2-3-5.png)
 - 2.4.3
 > Date: March 13, 2018
-[Tablet is remodeled](<https://cdn.discordapp.com/attachments/1180705170263396393/1180718108260966450/Screenshot_20231202_205204_Pocket_Mortys.png?ex=657e706d&is=656bfb6d&hm=890824a3aa98b9af03253dd83e78d7c6a0a72aa252d4d19c484fdfe36bf49eb8&>), up to 310 morts.
+Tablet is remodeled, up to 310 morts.
+![image](displays/2-4-3.png)
 - 2.4.7
 > Date: March 27, 2018
 No new morts.
@@ -54,7 +59,8 @@ up to 321 morts.
 No new morts.
 - 2.5.17
 > October 17, 2018
-[Very cool icon and cool opening](<https://cdn.discordapp.com/attachments/1180705170263396393/1180722175087476757/Screenshot_20231202_210811_Pocket_Mortys.png?ex=657e7437&is=656bff37&hm=e23413155ce522f16de2ad2d6fa4d6575c40beec47e3cdbbd0d37d4b1a3c2d0d&>), no new morts.
+Very cool icon and cool opening, no new morts.
+![image](displays/2-5-17)
 - 2.5.20
 > Date: November 8, 2018
 No new morts.
@@ -84,7 +90,8 @@ No new morts.
 no new morts
 - 2.12.0
 > Date: October 16, 2019
-up to 336 morts. [tablet includes multiplayer now](<https://cdn.discordapp.com/attachments/1180705170263396393/1180742137747341493/Screenshot_20231202_222733_Pocket_Mortys.png?ex=657e86ce&is=656c11ce&hm=aade38c6110624c29f54472b9ea44b99a636445e35c59f29b683cccc8ab61376&>)
+up to 336 morts. tablet includes multiplayer now
+![image](displays/2-12-0)
 - 2.12.1
 > Date: November 4, 2019
 First version to use the generic pm icon. No new morts.
@@ -182,3 +189,5 @@ Campaign tutorial updates, no new morts
 > Date: October 4, 2023
 Quality of life features with quests, more campaign updates, reorder moves for free, current version.
 [The most comphrensive List of Pocket Morty versions](https://www.apkmirror.com/uploads/?appcategory=pocket-mortys)
+
+someday I'll update and finish this
