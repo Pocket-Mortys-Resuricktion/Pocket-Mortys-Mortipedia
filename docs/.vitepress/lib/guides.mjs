@@ -150,13 +150,17 @@ export function guideFilesPlugin() {
     configResolved(c) { base = c.base || '/' },
     resolveId(id) {
       const url = id.split('?')[0]
-      if (/^\/guides\/.+\.[a-z0-9]+$/i.test(url) && !/\.md$/i.test(url) && !fs.existsSync(path.join(guidesDir, '..', url))) return `\0pm-missing-guide-file:${url}`
+      // any /guides/ path that isn't a page, with or without an extension (a missing .png is easy to do)
+      if (/^\/guides\/./.test(url) && !/\.md$/i.test(url)) {
+        const file = path.join(guidesDir, '..', url)
+        if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return `\0pm-missing-guide-file:${url}`
+      }
       return null
     },
     load(id) {
       if (id.startsWith('\0pm-missing-guide-file:')) {
         const url = id.slice('\0pm-missing-guide-file:'.length)
-        this.warn(`Guide file not found: docs${url} (check the name and that the file is in docs/guides/)`)
+        this.warn(`Guide file not found: docs${url} (check the name, the capitals and the extension such as .png, and that the file is in docs/guides/)`)
         return `export default ${JSON.stringify(base + url.slice(1))}`
       }
       return null

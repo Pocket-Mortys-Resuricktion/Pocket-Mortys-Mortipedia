@@ -60,7 +60,7 @@ No new morts.
 - 2.5.17
 > October 17, 2018
 Very cool icon and cool opening, no new morts.
-![image](displays/2-5-17)
+![image](displays/2-5-17.png)
 - 2.5.20
 > Date: November 8, 2018
 No new morts.
