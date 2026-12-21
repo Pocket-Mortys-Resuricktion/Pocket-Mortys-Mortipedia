@@ -33,10 +33,25 @@ const allAttacks = Object.entries(calc.attacks).map(([id, a]) => ({ id, ...a }))
 const ownAttacks = computed(() => (attacker.value ? (calc.mortyAttacks[attacker.value.number] || []).map(([id, lvl]) => ({ id, lvl, ...calc.attacks[id] })).filter((a) => a.name && doesDamage(a)) : []))
 watch(attacker, () => { if (ownAttacks.value.length && !ownAttacks.value.some((a) => a.id === attackId.value)) attackId.value = ownAttacks.value[0].id })
 const attack = computed(() => calc.attacks[attackId.value] || null)
+
+// Attack search: the attacker's own attacks first, then the rest, filtered by name as you type
+const attackQuery = ref('')
+const attackOpen = ref(false)
+const attackMatches = computed(() => {
+  const q = attackQuery.value.trim().toLowerCase()
+  const own = ownAttacks.value.map((a) => ({ ...a, own: true }))
+  const ownIds = new Set(own.map((a) => a.id))
+  const list = [...own, ...allAttacks.filter((a) => !ownIds.has(a.id))]
+  return (q ? list.filter((a) => a.name.toLowerCase().includes(q)) : list).slice(0, 40)
+})
+function pickAttack(a) { attackId.value = a.id; attackQuery.value = ''; attackOpen.value = false }
+function closeAttacks(e) { if (!e.relatedTarget?.closest?.('.pm-attack-list')) attackOpen.value = false }
 const hitsSelf = computed(() => attack.value?.effects.some((e) => e.self && (e.kind === 'hit' || e.kind === 'absorb')))
 
 const STAT_NAMES = { Attack: 'Attack', Defence: 'Defense', Speed: 'Speed', Accuracy: 'Accuracy', Evade: 'Evasion', Crit: 'Crit chance', Current_move_crit: 'Next attack crit', Next_attack: 'Next attack' }
-const pctOf = (n, hp) => (hp > 0 ? `${((n / hp) * 100).toFixed(n / hp < 0.01 ? 3 : 1)}%` : '')
+// Share of the target's max HP, shown only when the HP box is filled in
+const pctText = (p) => (p >= 1 ? p.toFixed(1) : p >= 0.01 ? p.toFixed(2) : p > 0 ? Number(p.toPrecision(2)).toString() : '0')
+const pctOf = (n, hp) => (hp > 0 ? `(${pctText((n / hp) * 100)}% of HP)` : '')
 function effectTitle(x) {
   if (x.kind === 'hit') return 'Hit'
   if (x.kind === 'absorb') return 'Absorb'
@@ -128,15 +143,16 @@ function clear() {
       <h2>Attack used</h2>
       <div class="pm-calc-row">
         <label class="pm-calc-label" for="dm-atk">Attack:</label>
-        <select id="dm-atk" v-model="attackId" class="pm-input">
-          <option value="" disabled>Pick an attack</option>
-          <optgroup v-if="ownAttacks.length" :label="`${attacker.name}'s attacks`">
-            <option v-for="a in ownAttacks" :key="'o' + a.id" :value="a.id">{{ a.name }} (level {{ a.lvl }})</option>
-          </optgroup>
-          <optgroup label="All attacks">
-            <option v-for="a in allAttacks" :key="a.id" :value="a.id">{{ a.name }}</option>
-          </optgroup>
-        </select>
+        <div class="pm-attack-search">
+          <input id="dm-atk" v-model="attackQuery" class="pm-input" type="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="dm-atk-list" :aria-expanded="attackOpen && attackMatches.length > 0" :placeholder="attack ? `${attack.name} (type to search)` : 'Search attacks'"
+            @focus="attackOpen = true" @input="attackOpen = true" @blur="closeAttacks" @keydown.escape="attackOpen = false" @keydown.enter.prevent="attackMatches[0] && pickAttack(attackMatches[0])" />
+          <ul v-if="attackOpen && attackMatches.length" id="dm-atk-list" class="pm-attack-list" role="listbox" aria-label="Attacks">
+            <li v-for="a in attackMatches" :key="a.id" role="option" :aria-selected="a.id === attackId">
+              <button type="button" class="pm-with-emote" :data-id="a.id" @mousedown.prevent @click="pickAttack(a)" @blur="closeAttacks"><Emote :name="typeEmote(a.type)" />{{ a.name }}<span v-if="a.own" class="pm-muted">&nbsp;level {{ a.lvl }}</span></button>
+            </li>
+          </ul>
+          <p v-if="attack" class="pm-calc-msg">Using <strong>{{ attack.name }}</strong></p>
+        </div>
       </div>
       <p class="pm-muted pm-calc-msg">Only attacks that do damage are listed, including ones that poison.</p>
       <div class="pm-calc-actions"><button type="button" class="pm-btn" @click="clear">Clear</button></div>
@@ -149,18 +165,18 @@ function clear() {
           <div class="pm-calc-box pm-calc-embed">
             <h3>Total damage to enemy</h3>
             <dl class="pm-calc-kv">
-              <dt>Min damage</dt><dd>{{ fmt(result.total.min) }}<span class="pm-muted"> {{ pctOf(result.total.min, num(dfd.hp)) }}</span></dd>
-              <dt>Max damage</dt><dd>{{ fmt(result.total.max) }}<span class="pm-muted"> {{ pctOf(result.total.max, num(dfd.hp)) }}</span></dd>
-              <dt>Min damage (critical)</dt><dd>{{ fmt(result.total.critMin) }}<span class="pm-muted"> {{ pctOf(result.total.critMin, num(dfd.hp)) }}</span></dd>
-              <dt>Max damage (critical)</dt><dd>{{ fmt(result.total.critMax) }}<span class="pm-muted"> {{ pctOf(result.total.critMax, num(dfd.hp)) }}</span></dd>
+              <dt>Min damage</dt><dd>{{ fmt(result.total.min) }}<span class="pm-muted pm-calc-pct">{{ pctOf(result.total.min, num(dfd.hp)) }}</span></dd>
+              <dt>Max damage</dt><dd>{{ fmt(result.total.max) }}<span class="pm-muted pm-calc-pct">{{ pctOf(result.total.max, num(dfd.hp)) }}</span></dd>
+              <dt>Min damage (critical)</dt><dd>{{ fmt(result.total.critMin) }}<span class="pm-muted pm-calc-pct">{{ pctOf(result.total.critMin, num(dfd.hp)) }}</span></dd>
+              <dt>Max damage (critical)</dt><dd>{{ fmt(result.total.critMax) }}<span class="pm-muted pm-calc-pct">{{ pctOf(result.total.critMax, num(dfd.hp)) }}</span></dd>
               <dt>Crit chance</dt><dd>{{ Math.round(result.critChance * 100) }}%</dd>
             </dl>
           </div>
           <div v-if="hitsSelf || result.totalSelf.max" class="pm-calc-box pm-calc-embed">
             <h3>Total damage to self</h3>
             <dl class="pm-calc-kv">
-              <dt>Min damage</dt><dd>{{ fmt(result.totalSelf.min) }}<span class="pm-muted"> {{ pctOf(result.totalSelf.min, num(att.hp)) }}</span></dd>
-              <dt>Max damage</dt><dd>{{ fmt(result.totalSelf.max) }}<span class="pm-muted"> {{ pctOf(result.totalSelf.max, num(att.hp)) }}</span></dd>
+              <dt>Min damage</dt><dd>{{ fmt(result.totalSelf.min) }}<span class="pm-muted pm-calc-pct">{{ pctOf(result.totalSelf.min, num(att.hp)) }}</span></dd>
+              <dt>Max damage</dt><dd>{{ fmt(result.totalSelf.max) }}<span class="pm-muted pm-calc-pct">{{ pctOf(result.totalSelf.max, num(att.hp)) }}</span></dd>
             </dl>
             <p class="pm-muted pm-calc-note">A Morty never lands a critical hit on itself.</p>
           </div>

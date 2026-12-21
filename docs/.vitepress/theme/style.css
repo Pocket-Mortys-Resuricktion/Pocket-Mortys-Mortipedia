@@ -446,3 +446,11 @@ input.pm-input:disabled { opacity: 0.5; }
   .pm-chain-arrow::after { left: -3px; right: auto; top: auto; bottom: 0; transform: rotate(135deg); }
   .pm-chain-need { font-size: 0.85rem; }
 }
+
+/* Damage calculator: attack search list, and the "% of HP" after each damage number */
+.pm-attack-search { position: relative; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pm-attack-list { position: absolute; top: 40px; left: 0; right: 0; z-index: 20; max-height: 280px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; border: 1px solid var(--pm-line); border-radius: 8px; background: var(--pm-card); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.15); }
+.pm-attack-list li { margin: 0; }
+.pm-attack-list button { display: flex; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--pm-ink); font: inherit; text-align: left; cursor: pointer; }
+.pm-attack-list button:hover, .pm-attack-list button:focus-visible, .pm-attack-list li[aria-selected='true'] button { background: var(--pm-soft); }
+.pm-calc-pct { margin-left: 6px; }

@@ -1,13 +1,13 @@
 <script setup>
-// EV training calculator. Maths: lib/calc.js (evPlan, trainLevels, bestDazeLevel).
+// EV training calculator. Maths: lib/calc.js (evPlan, evSim, highestDaze, nearestWorkingDaze).
 import { ref, computed } from 'vue'
 import { data as calc } from '../../../../data/calc.data.js'
 import CalcMorty from './CalcMorty.vue'
 import Emote from '../Emote.vue'
 import InfoTip from '../InfoTip.vue'
 import { dimensionEmote, STAT_EMOTES } from '../../lib/emoteNames.js'
-import { evPlan, trainLevels, bestDazeLevel, SEED_EV, MAX_EV } from '../../lib/calc.js'
-import { num } from './num.js'
+import { evPlan, evSim, highestDaze, nearestWorkingDaze, MIN_SUGGESTED_DAZE, SEED_EV, MAX_EV } from '../../lib/calc.js'
+import { num, dec } from './num.js'
 
 const morty = ref(null)
 const world = ref(calc.dimensions.find((d) => d.avgXp != null)?.world ?? 1)
@@ -17,7 +17,8 @@ const startLevel = ref('')
 const targetLevel = ref('')
 const dazeLevel = ref('')
 const same = ref(false)
-const dim = computed(() => calc.dimensions.find((d) => d.world === world.value))
+const customXp = ref('')
+const dim = computed(() => (world.value === 'custom' ? { name: 'Custom', avgXp: dec(customXp.value), custom: true } : calc.dimensions.find((d) => d.world === world.value)))
 const fmt = (x) => x.toLocaleString('en-US')
 const SEED_EMOTE = { atk: 'MegaSeedAttack', def: 'MegaSeedDefence', spd: 'MegaSeedSpeed' }
 const STATS = [['hp', 'HP'], ['atk', 'Attack'], ['def', 'Defense'], ['spd', 'Speed']]
@@ -30,40 +31,46 @@ const plan = computed(() => {
 })
 const seedBox = (k) => (useSeeds.value ? (plan.value ? plan.value.extraSeeds[k] : '') : seedsUsed.value[k])
 
-// What the levels work out to. Always the soonest finish; when the target and daze level can't both
-// work, it shows the smallest change to either one that would.
+// What the levels work out to. Training only counts as finished at the first level up after the last
+// daze, so every answer has at least one level up. Suggestions never use Mortys below level 4, but any
+// daze level from 1 to 100 can be entered. When the entry can't work, it says so and suggests the
+// closest one that does.
 const levels = computed(() => {
-  if (!plan.value || !dim.value?.avgXp) return null
+  if (!plan.value) return null
+  const xp = dim.value?.avgXp
+  if (!(xp > 0)) return { error: 'Enter the Base XP of the Mortys you will fight.' }
   const s = num(startLevel.value)
   if (s == null || s < 1 || s > 100) return { error: 'Enter your starting level (1 to 100).' }
-  const N = plan.value.total, xp = dim.value.avgXp
-  if (same.value) return { kind: 'same', ...trainLevels(s, N, xp, 0, true) }
+  const N = plan.value.total
   const t = num(targetLevel.value), d = num(dazeLevel.value)
-  if (t != null && (t < s || t > 100)) return { error: `The target level has to be between your starting level (${s}) and 100.` }
+  const lowest = () => { const r = evSim(s, N, xp, MIN_SUGGESTED_DAZE, false); return r.possible ? highestDaze(s, N, xp, r.level) : null }
+  if (s === 100) return { impossible: "A level 100 Morty can't level up, so its new EVs never show in its stats.", suggestion: null }
+  if (same.value) {
+    const r = evSim(s, N, xp, 0, true)
+    if (r.possible) return { daze: 'same', ...r }
+    return { impossible: 'Fighting Mortys at your own level, you reach level 100 before the training is done.', suggestion: lowest() }
+  }
+  if (t != null && (t <= s || t > 100)) return { error: `The target level has to be above your starting level (${s}) and at most 100.` }
   if (d != null && (d < 1 || d > 100)) return { error: 'The daze level has to be between 1 and 100.' }
   if (d != null) {
-    const r = trainLevels(s, N, xp, d, false)
-    if (t == null || r.level <= t) return { kind: 'daze', daze: d, target: t, ...r }
-    const betterDaze = bestDazeLevel(s, N, xp, t)
-    return { kind: 'adjust', daze: d, target: t, ...r, betterDaze, lowest: betterDaze == null ? trainLevels(s, N, xp, 1, false).level : null }
+    const r = evSim(s, N, xp, d, false)
+    if (!r.possible) return { impossible: `Fighting level ${d} Mortys, you reach level 100 before the training is done.`, suggestion: (t != null && highestDaze(s, N, xp, t)) || nearestWorkingDaze(s, N, xp, d) }
+    if (t == null || r.level <= t) return { daze: d, target: t, ...r }
+    const better = highestDaze(s, N, xp, t)
+    if (!better) return { impossible: `There's no way to finish by level ${t}, even fighting level ${MIN_SUGGESTED_DAZE} Mortys.`, suggestion: lowest() }
+    return { daze: d, target: t, ...r, pastTarget: true, better }
   }
   if (t != null) {
-    const best = bestDazeLevel(s, N, xp, t)
-    if (best == null) return { kind: 'impossible', target: t, ...trainLevels(s, N, xp, 1, false) }
-    return { kind: 'target', target: t, daze: best, ...trainLevels(s, N, xp, best, false) }
+    const r = highestDaze(s, N, xp, t)
+    if (r) return { target: t, ...r, picked: true }
+    return { impossible: `There's no way to finish by level ${t}, even fighting level ${MIN_SUGGESTED_DAZE} Mortys.`, suggestion: lowest() }
   }
   // Nothing entered: the lowest finish level, and the highest daze level that still gets it
-  const lowest = trainLevels(s, N, xp, 1, false)
-  const daze = bestDazeLevel(s, N, xp, lowest.level) ?? 1
-  return { kind: 'fastest', daze, ...trainLevels(s, N, xp, daze, false) }
+  const r = lowest()
+  if (r) return { ...r, picked: true, fastest: true }
+  return { impossible: `Even fighting level ${MIN_SUGGESTED_DAZE} Mortys, you reach level 100 before the training is done.`, suggestion: null }
 })
-const dazeText = computed(() => {
-  const l = levels.value
-  if (!l || l.error) return ''
-  if (l.kind === 'same') return 'Your level'
-  if (l.kind === 'impossible') return 'Level 1'
-  return `Level ${l.daze}${(l.kind === 'target' || l.kind === 'fastest') && l.daze > 1 ? ' or lower' : ''}`
-})
+const dazeText = (r) => (r.daze === 'same' ? 'Your level' : `Level ${r.daze}`)
 </script>
 
 <template>
@@ -76,8 +83,10 @@ const dazeText = computed(() => {
           <label class="pm-calc-label" for="ev-dim">Dimension:</label>
           <select id="ev-dim" v-model.number="world" class="pm-input">
             <option v-for="d in calc.dimensions" :key="d.world" :value="d.world" :disabled="d.avgXp == null">{{ d.name }}</option>
+            <option value="custom">Custom</option>
           </select>
         </div>
+        <div v-if="world === 'custom'" class="pm-calc-row"><label class="pm-calc-label" for="ev-xp">Base XP:</label><input id="ev-xp" v-model="customXp" class="pm-input pm-calc-num" type="number" inputmode="decimal" min="1" step="any" /></div>
         <div class="pm-calc-row">
           <span class="pm-calc-label">Use seeds?</span>
           <div class="pm-calc-radios" role="radiogroup" aria-label="Use seeds">
@@ -108,30 +117,45 @@ const dazeText = computed(() => {
         <p v-if="!morty" class="pm-muted">Pick a Morty to start.</p>
         <template v-else>
           <p v-if="levels?.error" class="pm-muted">{{ levels.error }}</p>
+          <template v-else-if="levels?.impossible">
+            <div class="pm-calc-inline">
+              <div><h3>Finish level</h3><p class="pm-calc-big pm-calc-warn" id="ev-finish">Not possible</p></div>
+              <div><h3>EV dazes</h3><p class="pm-calc-big">{{ fmt(plan.total) }}</p></div>
+            </div>
+            <p>{{ levels.impossible }}</p>
+            <template v-if="levels.suggestion">
+              <h3>Closest that works</h3>
+              <div class="pm-calc-inline">
+                <div><h3>Finish level</h3><p class="pm-calc-big" id="ev-suggest">{{ levels.suggestion.level }}</p></div>
+                <div><h3>Daze Mortys at</h3><p class="pm-calc-big">{{ dazeText(levels.suggestion) }}</p></div>
+                <div><h3>Mortys to defeat</h3><p class="pm-calc-big">{{ fmt(levels.suggestion.fought) }}</p></div>
+              </div>
+            </template>
+            <p v-else class="pm-muted">There's no daze level from {{ MIN_SUGGESTED_DAZE }} up that works from this starting level.</p>
+          </template>
           <template v-else-if="levels">
             <div class="pm-calc-inline">
               <div><h3>Finish level</h3><p class="pm-calc-big" id="ev-finish">{{ levels.level }}</p></div>
-              <div><h3>Daze Mortys at</h3><p class="pm-calc-big">{{ dazeText }}</p></div>
-              <div><h3>Dazes</h3><p class="pm-calc-big">{{ fmt(plan.total) }}</p></div>
+              <div><h3>Daze Mortys at</h3><p class="pm-calc-big">{{ dazeText(levels) }}</p></div>
+              <div><h3>Mortys to defeat</h3><p class="pm-calc-big">{{ fmt(levels.fought) }}</p></div>
             </div>
-            <p v-if="levels.kind === 'fastest'">This is the lowest level you can finish EV training at. Enter a target or daze level to plan around a different one.</p>
-            <p v-else-if="levels.kind === 'same'">Fighting Mortys at your own level the whole time.</p>
-            <p v-else-if="levels.kind === 'daze' && levels.target != null">That's at or under your target of level {{ levels.target }}.</p>
-            <p v-else-if="levels.kind === 'target'">The highest daze level that keeps you at or under your target of level {{ levels.target }}.</p>
-            <p v-else-if="levels.kind === 'impossible'">Even level 1 Mortys give too much XP to stay at level {{ levels.target }}, so the lowest you can finish at is level {{ levels.level }}.</p>
-            <template v-else-if="levels.kind === 'adjust'">
-              <p>Level {{ levels.daze }} Mortys take you past your target of level {{ levels.target }}.</p>
-              <ul v-if="levels.betterDaze != null">
-                <li>Fight Mortys up to <strong>level {{ levels.betterDaze }}</strong> to stay at level {{ levels.target }}, or</li>
+            <p v-if="levels.fastest">This is the lowest level you can finish EV training at. Enter a target or daze level to plan around a different one.</p>
+            <p v-else-if="levels.picked">The highest daze level that finishes at or under your target of level {{ levels.target }}.</p>
+            <p v-else-if="levels.daze === 'same'">Fighting Mortys at your own level the whole time.</p>
+            <p v-else-if="levels.target != null && !levels.pastTarget">That's at or under your target of level {{ levels.target }}.</p>
+            <template v-if="levels.pastTarget">
+              <p>Level {{ levels.daze }} Mortys take you past your target of level {{ levels.target }}. Either:</p>
+              <ul>
+                <li>fight Mortys at <strong>level {{ levels.better.daze }}</strong> to finish at level {{ levels.better.level }}, or</li>
                 <li>aim for <strong>level {{ levels.level }}</strong> instead.</li>
               </ul>
-              <p v-else>Even level 1 Mortys give too much XP to stay at level {{ levels.target }}. The lowest you can finish at is <strong>level {{ levels.lowest }}</strong>.</p>
             </template>
+            <p>Your stats only show the new EVs when your Morty levels up, so keep going after the {{ fmt(plan.total) }} EV dazes until it reaches level {{ levels.level }}.</p>
             <p v-if="useSeeds">Use <strong>{{ plan.extraSeeds.atk }}</strong> Attack, <strong>{{ plan.extraSeeds.def }}</strong> Defense and <strong>{{ plan.extraSeeds.spd }}</strong> Speed seeds.</p>
             <p class="pm-muted">Training gains {{ fmt(levels.xpGained) }} XP. Each daze adds {{ morty.name }}'s base stats as EVs, up to {{ fmt(MAX_EV) }}.</p>
           </template>
-          <p class="pm-with-emote pm-muted"><Emote :name="dimensionEmote(dim.name)" />Average Base XP in {{ dim.name }}:&nbsp;<strong>{{ dim.avgXp.toFixed(1) }}</strong></p>
-          <p class="pm-muted pm-calc-note">XP uses the average multiplayer Base XP of the Mortys that spawn in this dimension, weighted by how often each one spawns. Pocket Sized Morty is left out, since its spawn rate is unknown. It counts every win as one Morty taking all the XP.</p>
+          <p v-if="!dim.custom" class="pm-with-emote pm-muted"><Emote :name="dimensionEmote(dim.name)" />Average Base XP in {{ dim.name }}:&nbsp;<strong>{{ dim.avgXp.toFixed(1) }}</strong></p>
+          <p class="pm-muted pm-calc-note">XP uses the average multiplayer Base XP of the Mortys that spawn in this dimension (or the Base XP you enter for Custom), weighted by how often each one spawns. Pocket Sized Morty is left out, since its spawn rate is unknown. It counts every win as one Morty taking all the XP.</p>
         </template>
       </section>
     </div>

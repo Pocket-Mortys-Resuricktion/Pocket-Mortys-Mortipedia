@@ -392,9 +392,38 @@ export function trainLevels(startLevel, dazes, avgXp, oppLevel, same) {
   return { level, xpGained: gained }
 }
 
-// The highest daze level (1..100) whose finish level stays at or under the target, or null if none does
-export function bestDazeLevel(startLevel, dazes, avgXp, target) {
-  let best = null
-  for (let d = 1; d <= 100; d++) if (trainLevels(startLevel, dazes, avgXp, d, false).level <= target) best = d
-  return best
+// EV training is only done once the Morty levels up after the last daze: the game applies EVs to the
+// stats on a level up (the battle adds EVs before XP, so a level up on the last daze counts).
+// Keeps dazing until that level up. possible is false when level 100 comes first.
+export const MIN_SUGGESTED_DAZE = 4
+export function evSim(startLevel, dazes, avgXp, oppLevel, same) {
+  let level = startLevel, xp = xpForLevel(startLevel), gained = 0
+  for (let i = 1; ; i++) {
+    if (level >= 100) return { possible: false, level, fought: i - 1, xpGained: gained }
+    const g = xpPerDaze(avgXp, level, same ? level : oppLevel)
+    if (g <= 0) return { possible: false, level, fought: i - 1, xpGained: gained }
+    xp += g; gained += g
+    let up = false
+    while (level < 100 && xp >= xpForLevel(level + 1)) { level++; up = true }
+    if (up && i >= dazes) return { possible: true, level, fought: i, xpGained: gained }
+  }
+}
+// The highest daze level (4..100) that finishes at or under maxLevel, or null
+export function highestDaze(startLevel, dazes, avgXp, maxLevel) {
+  for (let d = 100; d >= MIN_SUGGESTED_DAZE; d--) {
+    const r = evSim(startLevel, dazes, avgXp, d, false)
+    if (r.possible && r.level <= maxLevel) return { daze: d, ...r }
+  }
+  return null
+}
+// The daze level (4..100) nearest to `wanted` that can finish, or null
+export function nearestWorkingDaze(startLevel, dazes, avgXp, wanted) {
+  for (let delta = 0; delta <= 100; delta++) {
+    for (const d of [wanted - delta, wanted + delta]) {
+      if (d < MIN_SUGGESTED_DAZE || d > 100) continue
+      const r = evSim(startLevel, dazes, avgXp, d, false)
+      if (r.possible) return { daze: d, ...r }
+    }
+  }
+  return null
 }
