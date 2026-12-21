@@ -54,4 +54,4 @@
 ### Q. I deleted the app! Can I get back my data?
 - Sometimes, the game has been inconsistent with saving data. If you're lucky it was stored on the cloud. If not then you lost it all. Next time you can try [manually backing up your save data.](<https://youtu.be/HxdwabQedag>)
 
-# For more information for new players, go here (link to new players guide)
+# For more information for new players, go [here](https://pocket-mortys-resuricktion.github.io/Pocket-Mortys-Mortipedia/guides/New_Players_Guide) 
